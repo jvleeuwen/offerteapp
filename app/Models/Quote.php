@@ -26,6 +26,13 @@ class Quote extends Model
         'notes',
     ];
 
+    protected $casts = [
+        'quote_date' => 'date',
+        'valid_until' => 'date',
+        'accepted_at' => 'datetime',
+    ];
+
+
     protected static function booted(): void
     {
         static::creating(function ($quote) {
