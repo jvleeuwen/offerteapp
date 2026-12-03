@@ -97,6 +97,7 @@ class OrganisationCrudController extends CrudController
     public function store()
     {
         $uploadedLogo = request()->file('logo');
+        request()->request->remove('logo');
         $response = $this->traitStore();
 
         if ($uploadedLogo) {
@@ -110,6 +111,7 @@ class OrganisationCrudController extends CrudController
     public function update()
     {
         $uploadedLogo = request()->file('logo');
+        request()->request->remove('logo');
         $response = $this->traitUpdate();
 
         if ($uploadedLogo) {
