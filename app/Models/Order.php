@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Models\Traits\BelongsToOrganisation;
+use App\Services\DistanceCalculator;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -57,7 +59,7 @@ class Order extends Model
             ->whereYear('created_at', $year)
             ->count();
 
-        $sequence = str_pad($countThisYear + 1, 4, '0', STR_PAD_LEFT);
+        $sequence = str_pad((string) ($countThisYear + 1), 4, '0', STR_PAD_LEFT);
 
         return "{$prefix}-ORD-{$datePart}-{$sequence}";
     }
@@ -66,14 +68,58 @@ class Order extends Model
     {
         $items = $this->items()->get();
 
-        $subtotal = $items->sum(fn($item) => $item->quantity * $item->unit_price);
-        $btwTotal = $items->sum(fn($item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
+        $subtotal = $items->sum(fn ($item) => $item->quantity * $item->unit_price);
+        $btwTotal = $items->sum(fn ($item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
 
         $this->updateQuietly([
-            'subtotal' => round($subtotal, 2),
+            'subtotal'  => round($subtotal, 2),
             'btw_total' => round($btwTotal, 2),
-            'total' => round($subtotal + $btwTotal, 2),
+            'total'     => round($subtotal + $btwTotal, 2),
         ]);
+    }
+
+    public function createAutomaticMileageIfEnabled(): void
+    {
+        $org = $this->organisation;
+        $customer = $this->customer;
+
+        if (!$org || !$org->auto_calculate_mileage || !$customer) {
+            return;
+        }
+
+        if (MileageLog::withoutGlobalScopes()->where('order_id', $this->id)->exists()) {
+            return;
+        }
+
+        $fromAddress = $org->full_address;
+        $toAddress = trim(implode(', ', array_filter([
+            $customer->address,
+            trim($customer->postal_code . ' ' . $customer->city),
+        ])));
+
+        if (!$fromAddress || !$toAddress) {
+            return;
+        }
+
+        $km = DistanceCalculator::calculateKm($fromAddress, $toAddress, true) ?? 0;
+
+        MileageLog::create([
+            'organisation_id' => $org->id,
+            'order_id'        => $this->id,
+            'customer_id'     => $customer->id,
+            'trip_date'       => $this->order_date?->toDateString() ?? now()->toDateString(),
+            'from_address'    => $fromAddress,
+            'to_address'      => $toAddress,
+            'is_round_trip'   => true,
+            'distance_km'     => $km,
+            'rate_per_km'     => $org->mileage_rate ?? 0.23,
+            'notes'           => 'Automatisch berekend bij order ' . $this->order_number,
+        ]);
+    }
+
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class);
     }
 
     public function customer(): BelongsTo
@@ -96,7 +142,7 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
-    public function mileageLog(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function mileageLog(): HasOne
     {
         return $this->hasOne(MileageLog::class);
     }

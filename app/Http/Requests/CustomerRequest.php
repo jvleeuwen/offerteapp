@@ -6,50 +6,25 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CustomerRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
-    public function authorize()
+    public function authorize(): bool
     {
-        // only allow updates if the user is logged in
         return backpack_auth()->check();
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
-    public function rules()
+    public function rules(): array
     {
-        return [
-            // 'name' => 'required|min:5|max:255'
-        ];
-    }
+        $user = backpack_user();
 
-    /**
-     * Get the validation attributes that apply to the request.
-     *
-     * @return array
-     */
-    public function attributes()
-    {
         return [
-            //
-        ];
-    }
-
-    /**
-     * Get the validation messages that apply to the request.
-     *
-     * @return array
-     */
-    public function messages()
-    {
-        return [
-            //
+            'organisation_id' => $user?->is_super_admin ? 'required|exists:organisations,id' : 'nullable',
+            'company_name'    => 'required|string|max:255',
+            'contact_name'    => 'nullable|string|max:255',
+            'email'           => 'nullable|email|max:255',
+            'phone'           => 'nullable|string|max:50',
+            'address'         => 'nullable|string|max:255',
+            'postal_code'     => 'nullable|string|max:20',
+            'city'            => 'nullable|string|max:100',
+            'btw_number'      => 'nullable|string|max:50',
         ];
     }
 }

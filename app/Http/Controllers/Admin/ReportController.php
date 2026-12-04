@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MileageLog;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Organisation;
 use Illuminate\Http\Request;
 
@@ -28,20 +27,20 @@ class ReportController extends Controller
             4 => ['label' => 'Q4 (Okt - Dec)', 'months' => [10, 11, 12]],
         ];
 
+        $orderQuery = Order::with('items')
+            ->where('payment_status', 'paid')
+            ->whereYear('order_date', $year);
+
+        if ($selectedOrgId) {
+            $orderQuery->where('organisation_id', $selectedOrgId);
+        }
+
+        $paidOrders = $orderQuery->get();
         $quarterStats = [];
 
         foreach ($quarters as $qNum => $qInfo) {
-            $orderQuery = Order::query()
-                ->where('payment_status', 'paid')
-                ->whereYear('order_date', $year)
-                ->whereIn(\DB::raw('CAST(strftime("%m", order_date) AS INTEGER)'), $qInfo['months']);
-
-            if ($isSuperAdmin && $selectedOrgId) {
-                $orderQuery->where('organisation_id', $selectedOrgId);
-            }
-
-            $orderIds = (clone $orderQuery)->pluck('id');
-            $items = OrderItem::whereIn('order_id', $orderIds)->get();
+            $qOrders = $paidOrders->filter(fn ($o) => in_array((int) $o->order_date->month, $qInfo['months'], true));
+            $items = $qOrders->flatMap->items;
 
             $base21 = $items->where('btw_percentage', 21)->sum(fn ($i) => $i->quantity * $i->unit_price);
             $btw21  = round($base21 * 0.21, 2);
@@ -53,7 +52,7 @@ class ReportController extends Controller
 
             $quarterStats[$qNum] = [
                 'label'        => $qInfo['label'],
-                'orders_count' => $orderIds->count(),
+                'orders_count' => $qOrders->count(),
                 'base_21'      => round($base21, 2),
                 'btw_21'       => $btw21,
                 'base_9'       => round($base9, 2),
@@ -77,22 +76,19 @@ class ReportController extends Controller
             'total'        => collect($quarterStats)->sum('total'),
         ];
 
-        $paymentQuery = Order::query()
-            ->where('payment_status', 'paid')
-            ->whereYear('order_date', $year);
-
-        if ($isSuperAdmin && $selectedOrgId) {
-            $paymentQuery->where('organisation_id', $selectedOrgId);
-        }
-
-        $byPaymentMethod = $paymentQuery
-            ->selectRaw('payment_method, COUNT(*) as count, SUM(total) as total')
+        $byPaymentMethod = $paidOrders
             ->groupBy('payment_method')
-            ->get();
+            ->map(function ($group, $method) {
+                return (object) [
+                    'payment_method' => $method,
+                    'count'          => $group->count(),
+                    'total'          => $group->sum('total'),
+                ];
+            })
+            ->values();
 
-        // Kilometerregistratie & zakelijke winstaftrek voor het gekozen jaar
         $mileageQuery = MileageLog::query()->whereYear('trip_date', $year);
-        if ($isSuperAdmin && $selectedOrgId) {
+        if ($selectedOrgId) {
             $mileageQuery->where('organisation_id', $selectedOrgId);
         }
 
@@ -130,7 +126,7 @@ class ReportController extends Controller
             ->whereYear('order_date', $year)
             ->orderBy('order_date');
 
-        if ($isSuperAdmin && $selectedOrgId) {
+        if ($selectedOrgId) {
             $query->where('organisation_id', $selectedOrgId);
         }
 
@@ -160,9 +156,9 @@ class ReportController extends Controller
                     $order->organisation?->name ?? '',
                     $order->customer?->company_name ?? 'Losse klant op locatie',
                     ucfirst($order->payment_method),
-                    number_format($order->subtotal, 2, ',', ''),
-                    number_format($order->btw_total, 2, ',', ''),
-                    number_format($order->total, 2, ',', ''),
+                    number_format((float) $order->subtotal, 2, ',', ''),
+                    number_format((float) $order->btw_total, 2, ',', ''),
+                    number_format((float) $order->total, 2, ',', ''),
                 ], ';');
             }
 

@@ -3,62 +3,41 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class OrderRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
-    public function authorize()
+    public function authorize(): bool
     {
-        // only allow updates if the user is logged in
         return backpack_auth()->check();
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
     public function rules(): array
     {
+        $user = backpack_user();
+        $orgId = $user?->is_super_admin
+            ? ($this->input('organisation_id') ?? $user?->organisation_id)
+            : $user?->organisation_id;
+
         return [
-            'customer_id' => 'nullable|exists:customers,id',
+            'organisation_id' => $user?->is_super_admin ? 'required|exists:organisations,id' : 'nullable',
+            'customer_id' => [
+                'nullable',
+                Rule::exists('customers', 'id')->where(function ($query) use ($orgId) {
+                    if ($orgId) {
+                        $query->where('organisation_id', $orgId);
+                    }
+                }),
+            ],
             'order_number' => 'required|string|max:255',
             'order_date' => 'required|date',
             'payment_method' => 'required|in:tikkie,pin,contant,overboeking',
             'payment_status' => 'required|in:paid,open',
             'items' => 'required|array|min:1',
-            'items.*.description' => 'required|string',
+            'items.*.description' => 'required|string|max:255',
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'required|numeric|min:0',
-        ];
-    }
-
-
-    /**
-     * Get the validation attributes that apply to the request.
-     *
-     * @return array
-     */
-    public function attributes()
-    {
-        return [
-            //
-        ];
-    }
-
-    /**
-     * Get the validation messages that apply to the request.
-     *
-     * @return array
-     */
-    public function messages()
-    {
-        return [
-            //
+            'items.*.btw_percentage' => 'nullable|in:0,9,21',
         ];
     }
 }
