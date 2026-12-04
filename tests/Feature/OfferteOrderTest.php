@@ -138,7 +138,7 @@ class OfferteOrderTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseCount('orders', 1);
-        $this->assertEquals('converted', $quote->fresh()->status);
+        $this->assertEquals(\App\Enums\QuoteStatus::Converted, $quote->fresh()->status);
     }
 
     public function test_btw_report_and_csv_export_work_and_isolate_organisations(): void

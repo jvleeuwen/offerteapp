@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\QuoteStatus;
 use App\Models\Traits\BelongsToOrganisation;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $quote_number
  * @property Carbon $quote_date
  * @property Carbon|null $valid_until
- * @property string $status
+ * @property QuoteStatus $status
  * @property float|string $subtotal
  * @property float|string $btw_total
  * @property float|string $total
@@ -51,6 +52,7 @@ class Quote extends Model
         'quote_date'  => 'date',
         'valid_until' => 'date',
         'accepted_at' => 'datetime',
+        'status'      => QuoteStatus::class,
     ];
 
     protected static function booted(): void

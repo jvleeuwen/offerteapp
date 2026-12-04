@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Models\Traits\BelongsToOrganisation;
 use App\Services\DistanceCalculator;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
@@ -19,8 +21,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $user_id
  * @property string $order_number
  * @property Carbon $order_date
- * @property string $payment_method
- * @property string $payment_status
+ * @property PaymentMethod $payment_method
+ * @property PaymentStatus $payment_status
  * @property float|string $subtotal
  * @property float|string $btw_total
  * @property float|string $total
@@ -52,7 +54,9 @@ class Order extends Model
     ];
 
     protected $casts = [
-        'order_date' => 'date',
+        'order_date'     => 'date',
+        'payment_method' => PaymentMethod::class,
+        'payment_status' => PaymentStatus::class,
     ];
 
     protected static function booted(): void

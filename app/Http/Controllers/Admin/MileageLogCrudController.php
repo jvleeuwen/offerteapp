@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Traits\RestrictsToTenant;
 use App\Http\Requests\MileageLogRequest;
 use App\Models\Customer;
 use App\Models\MileageLog;
-use App\Models\Organisation;
 use App\Services\DistanceCalculator;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
@@ -18,31 +18,18 @@ class MileageLogCrudController extends CrudController
     use \Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\ShowOperation;
+    use RestrictsToTenant;
 
     public function setup(): void
     {
         CRUD::setModel(MileageLog::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/mileage-log');
         CRUD::setEntityNameStrings('rit', 'kilometerregistratie');
-        if (backpack_user()->isPlatformAdmin() || !backpack_user()->organisation_id) {
-            CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
-        }
+        $this->denyAccessIfNotTenantUser();
     }
 
     protected function setupListOperation(): void
     {
-        /** @var \App\Models\User|null $user */
-        $user = backpack_user();
-
-        if ($user?->isPlatformAdmin()) {
-            CRUD::column('organisation_id')
-                ->label('Organisatie')
-                ->type('select')
-                ->entity('organisation')
-                ->attribute('name')
-                ->model(Organisation::class);
-        }
-
         CRUD::column('trip_date')->type('date')->label('Datum');
         CRUD::column('customer_id')
             ->label('Klant')
@@ -66,15 +53,6 @@ class MileageLogCrudController extends CrudController
         $userOrg = $user?->organisation;
         $defaultFrom = $userOrg ? $userOrg->full_address : '';
         $defaultRate = $userOrg ? $userOrg->mileage_rate : 0.23;
-
-        if ($user?->isPlatformAdmin()) {
-            CRUD::field('organisation_id')
-                ->label('Organisatie')
-                ->type('select')
-                ->entity('organisation')
-                ->model(Organisation::class)
-                ->attribute('name');
-        }
 
         CRUD::field('trip_date')
             ->label('Ritdatum')

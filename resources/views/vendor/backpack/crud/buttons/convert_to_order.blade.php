@@ -1,4 +1,4 @@
-@if($entry->status === 'accepted' && !$entry->order)
+@if($entry->status === \App\Enums\QuoteStatus::Accepted && !$entry->order)
     <a href="{{ url($crud->route . '/' . $entry->getKey() . '/convert-to-order') }}"
        onclick="return confirm('Weet je zeker dat je deze offerte wilt omzetten naar een order?');"
        class="btn btn-sm btn-link text-success">

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Traits\RestrictsToTenant;
 use App\Http\Requests\ProductRequest;
-use App\Models\Organisation;
 use App\Models\Product;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
@@ -15,31 +15,18 @@ class ProductCrudController extends CrudController
     use \Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\ShowOperation;
+    use RestrictsToTenant;
 
     public function setup(): void
     {
         CRUD::setModel(Product::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/product');
         CRUD::setEntityNameStrings('product', 'products');
-        if (backpack_user()->isPlatformAdmin() || !backpack_user()->organisation_id) {
-            CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
-        }
+        $this->denyAccessIfNotTenantUser();
     }
 
     protected function setupListOperation(): void
     {
-        /** @var \App\Models\User|null $user */
-        $user = backpack_user();
-
-        if ($user?->isPlatformAdmin()) {
-            CRUD::column('organisation_id')
-                ->label('Organisatie')
-                ->type('select')
-                ->entity('organisation')
-                ->attribute('name')
-                ->model(Organisation::class);
-        }
-
         CRUD::column('name')->label('Naam');
         CRUD::column('unit_price')
             ->label('Prijs (excl. BTW)')
@@ -55,18 +42,6 @@ class ProductCrudController extends CrudController
     protected function setupCreateOperation(): void
     {
         CRUD::setValidation(ProductRequest::class);
-
-        /** @var \App\Models\User|null $user */
-        $user = backpack_user();
-
-        if ($user?->isPlatformAdmin()) {
-            CRUD::field('organisation_id')
-                ->label('Organisatie')
-                ->type('select')
-                ->entity('organisation')
-                ->model(Organisation::class)
-                ->attribute('name');
-        }
 
         CRUD::field('name')->label('Naam');
         CRUD::field('description')->label('Omschrijving')->type('textarea');

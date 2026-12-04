@@ -54,9 +54,7 @@ jobs:
           DB_CONNECTION: sqlite
 
       - name: Run Laravel Static Analysis (Larastan)
-        run: |
-          composer require larastan/larastan --dev --no-interaction -W
-          ./vendor/bin/phpstan analyse app --no-progress
+        run: ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
       - name: Run Financial Logic, Tenant Isolation & IDOR Tests
         run: php artisan test
@@ -77,11 +75,11 @@ jobs:
           LOGIN_HTML=$(curl -s -c cookies.txt http://localhost:8000/portal/login)
           CSRF_TOKEN=$(echo "$LOGIN_HTML" | grep -oP 'name="_token" value="\K[^"]+' | head -1)
 
-          # 2. Log in met het seeded account zodat ZAP achter de login kan scannen
+          # 2. Log in als organisatiegebruiker zodat ZAP alle offertes, orders en BTW-rapporten pentest
           curl -s -L -b cookies.txt -c cookies.txt \
             -d "_token=${CSRF_TOKEN}" \
-            -d "email=admin@test.nl" \
-            -d "password=admin123" \
+            -d "email=gebruiker1@test.nl" \
+            -d "password=gebruiker123" \
             http://localhost:8000/portal/login > /dev/null
 
           # 3. Bouw de Cookie-header op uit cookies.txt
@@ -103,6 +101,3 @@ jobs:
                 -config replacer.full_list(0).regex=false
                 -config replacer.full_list(0).replacement='${{ env.ZAP_COOKIE }}'
                 -config spider.postform=false"
-
-
-

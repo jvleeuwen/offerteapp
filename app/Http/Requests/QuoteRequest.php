@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\QuoteStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,12 +17,9 @@ class QuoteRequest extends FormRequest
     {
         /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $orgId = ($user && $user->isPlatformAdmin())
-            ? ($this->input('organisation_id') ?? $user->organisation_id)
-            : $user?->organisation_id;
+        $orgId = $user?->organisation_id;
 
         return [
-            'organisation_id' => ($user && $user->isPlatformAdmin()) ? 'required|exists:organisations,id' : 'nullable',
             'customer_id' => [
                 'required',
                 Rule::exists('customers', 'id')->where(function ($query) use ($orgId) {
@@ -30,14 +28,14 @@ class QuoteRequest extends FormRequest
                     }
                 }),
             ],
-            'quote_number' => 'required|string|max:255',
-            'quote_date' => 'required|date',
-            'valid_until' => 'nullable|date',
-            'status' => 'required|in:draft,sent,accepted,converted,rejected',
-            'items' => 'required|array|min:1',
-            'items.*.description' => 'required|string|max:255',
-            'items.*.quantity' => 'required|numeric|min:0.01',
-            'items.*.unit_price' => 'required|numeric|min:0',
+            'quote_number'           => 'required|string|max:255',
+            'quote_date'             => 'required|date',
+            'valid_until'            => 'nullable|date',
+            'status'                 => ['required', Rule::enum(QuoteStatus::class)],
+            'items'                  => 'required|array|min:1',
+            'items.*.description'    => 'required|string|max:255',
+            'items.*.quantity'       => 'required|numeric|min:0.01',
+            'items.*.unit_price'     => 'required|numeric|min:0',
             'items.*.btw_percentage' => 'nullable|in:0,9,21',
         ];
     }

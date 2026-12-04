@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $phone
  * @property string|null $quote_footer
  * @property-read string $full_address
+ * @property-read string|null $logo_base64
  */
 class Organisation extends Model
 {
@@ -60,5 +62,38 @@ class Organisation extends Model
             $this->address,
             trim($this->postal_code . ' ' . $this->city),
         ])));
+    }
+
+    public function getLogoBase64Attribute(): ?string
+    {
+        if (!$this->logo) {
+            return null;
+        }
+
+        $cleanPath = ltrim((string) preg_replace('#^/?storage/#', '', $this->logo), '/');
+        $possiblePaths = [
+            Storage::disk('public')->path($cleanPath),
+            Storage::disk('local')->path($cleanPath),
+            public_path('storage/' . $cleanPath),
+            storage_path('app/' . $cleanPath),
+        ];
+
+        foreach ($possiblePaths as $path) {
+            if (file_exists($path) && is_file($path)) {
+                $type = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                $mime = match ($type) {
+                    'svg'        => 'image/svg+xml',
+                    'jpg', 'jpeg'=> 'image/jpeg',
+                    'png'        => 'image/png',
+                    'gif'        => 'image/gif',
+                    'webp'       => 'image/webp',
+                    default      => 'image/png',
+                };
+
+                return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
+            }
+        }
+
+        return null;
     }
 }
