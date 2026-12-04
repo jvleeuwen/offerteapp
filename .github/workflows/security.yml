@@ -107,10 +107,15 @@ jobs:
           php artisan migrate --seed --force
         env:
           DB_CONNECTION: sqlite
+          SESSION_DRIVER: file
 
       - name: Start Laravel Server & Authenticate Session for ZAP
+        env:
+          DB_CONNECTION: sqlite
+          SESSION_DRIVER: file
         run: |
           nohup php artisan serve --host=0.0.0.0 --port=8000 > laravel.log 2>&1 &
+
 
           for i in $(seq 1 15); do
             if curl -s http://localhost:8000/portal/login > /dev/null; then
