@@ -10,19 +10,24 @@ class DocumentNumberGenerator
 {
     public static function forQuote(?int $organisationId = null): string
     {
-        return self::generate(Quote::class, $organisationId, 'OFF', '');
+        return self::generate(Quote::class, 'quote_number', $organisationId, 'OFF', '');
     }
 
     public static function forOrder(?int $organisationId = null): string
     {
-        return self::generate(Order::class, $organisationId, 'ORD', '-ORD');
+        return self::generate(Order::class, 'order_number', $organisationId, 'ORD', '-ORD');
     }
 
     /**
      * @param class-string<Quote|Order> $modelClass
      */
-    protected static function generate(string $modelClass, ?int $organisationId, string $fallbackPrefix, string $typeSegment): string
-    {
+    protected static function generate(
+        string $modelClass,
+        string $numberColumn,
+        ?int $organisationId,
+        string $fallbackPrefix,
+        string $typeSegment
+    ): string {
         $orgId = $organisationId ?? backpack_user()?->organisation_id;
         $org = $orgId ? Organisation::find($orgId) : null;
 
@@ -35,12 +40,22 @@ class DocumentNumberGenerator
         $year = date('Y');
         $datePart = date('Ymd');
 
-        $countThisYear = $modelClass::withoutGlobalScopes()
+        $existingNumbers = $modelClass::withoutGlobalScopes()
             ->where('organisation_id', $orgId)
             ->whereYear('created_at', $year)
-            ->count();
+            ->pluck($numberColumn);
 
-        $sequence = str_pad((string) ($countThisYear + 1), 4, '0', STR_PAD_LEFT);
+        $maxSequence = 0;
+        foreach ($existingNumbers as $number) {
+            if (preg_match('/-(\d+)$/', (string) $number, $matches)) {
+                $seq = (int) $matches[1];
+                if ($seq > $maxSequence) {
+                    $maxSequence = $seq;
+                }
+            }
+        }
+
+        $sequence = str_pad((string) ($maxSequence + 1), 4, '0', STR_PAD_LEFT);
 
         return "{$prefix}{$typeSegment}-{$datePart}-{$sequence}";
     }
