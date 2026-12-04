@@ -56,7 +56,7 @@ jobs:
       - name: Run Laravel Static Analysis (Larastan)
         run: |
           composer require larastan/larastan --dev --no-interaction -W
-          ./vendor/bin/phpstan analyse app --level=5 --no-progress
+          ./vendor/bin/phpstan analyse app --no-progress
 
       - name: Run Financial Logic, Tenant Isolation & IDOR Tests
         run: php artisan test

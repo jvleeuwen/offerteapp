@@ -95,7 +95,7 @@ class Quote extends Model
             ->whereYear('created_at', $year)
             ->count();
 
-        $sequence = str_pad($countThisYear + 1, 4, '0', STR_PAD_LEFT);
+        $sequence = str_pad((string) ($countThisYear + 1), 4, '0', STR_PAD_LEFT);
 
         return "{$prefix}-{$datePart}-{$sequence}";
     }
