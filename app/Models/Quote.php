@@ -100,8 +100,8 @@ class Quote extends Model
     {
         $items = $this->items()->get();
 
-        $subtotal = $items->sum(fn (QuoteItem $item) => $item->quantity * $item->unit_price);
-        $btwTotal = $items->sum(fn (QuoteItem $item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
+        $subtotal = $items->sum(fn(QuoteItem $item) => $item->quantity * $item->unit_price);
+        $btwTotal = $items->sum(fn(QuoteItem $item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
 
         $this->updateQuietly([
             'subtotal'  => round($subtotal, 2),
@@ -112,23 +112,6 @@ class Quote extends Model
 
     public static function generateQuoteNumber(?int $organisationId = null): string
     {
-        $orgId = $organisationId ?? backpack_user()?->organisation_id;
-        $org = $orgId ? Organisation::find($orgId) : null;
-
-        $prefix = $org?->prefix
-            ? strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $org->prefix))
-            : ($org ? strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $org->name), 0, 3)) : 'OFF');
-
-        $year = date('Y');
-        $datePart = date('Ymd');
-
-        $countThisYear = static::withoutGlobalScopes()
-            ->where('organisation_id', $orgId)
-            ->whereYear('created_at', $year)
-            ->count();
-
-        $sequence = str_pad((string) ($countThisYear + 1), 4, '0', STR_PAD_LEFT);
-
-        return "{$prefix}-{$datePart}-{$sequence}";
+        return \App\Services\DocumentNumberGenerator::forQuote($organisationId);
     }
 }
