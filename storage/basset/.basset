@@ -322,5 +322,11 @@
         "asset_path": "https://www.gravatar.com/avatar/94606363cf4ee8d09555f0ce37c767b768f1776e06f967420a9b0be341569a71.jpg?s=80&d=blank&r=g",
         "asset_disk_path": "basset/www.gravatar.com/avatar/94606363cf4ee8d09555f0ce37c767b768f1776e06f967420a9b0be341569a71.jpg",
         "asset_attributes": []
+    },
+    "https://www.gravatar.com/avatar/48f18d4e0de7fca73e22c6181eb5fcf1e61904c7c25cdd7a600e4a22d298d01c.jpg?s=80&d=blank&r=g": {
+        "asset_name": "https://www.gravatar.com/avatar/48f18d4e0de7fca73e22c6181eb5fcf1e61904c7c25cdd7a600e4a22d298d01c.jpg?s=80&d=blank&r=g",
+        "asset_path": "https://www.gravatar.com/avatar/48f18d4e0de7fca73e22c6181eb5fcf1e61904c7c25cdd7a600e4a22d298d01c.jpg?s=80&d=blank&r=g",
+        "asset_disk_path": "basset/www.gravatar.com/avatar/48f18d4e0de7fca73e22c6181eb5fcf1e61904c7c25cdd7a600e4a22d298d01c.jpg",
+        "asset_attributes": []
     }
 }

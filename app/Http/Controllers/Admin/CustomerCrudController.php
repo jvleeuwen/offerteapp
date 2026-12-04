@@ -3,14 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\CustomerRequest;
+use App\Models\Customer;
+use App\Models\Organisation;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 
-/**
- * Class CustomerCrudController
- * @package App\Http\Controllers\Admin
- * @property-read \Backpack\CRUD\app\Library\CrudPanel\CrudPanel $crud
- */
 class CustomerCrudController extends CrudController
 {
     use \Backpack\CRUD\app\Http\Controllers\Operations\ListOperation;
@@ -19,66 +16,64 @@ class CustomerCrudController extends CrudController
     use \Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\ShowOperation;
 
-    /**
-     * Configure the CrudPanel object. Apply settings to all operations.
-     * 
-     * @return void
-     */
-    public function setup()
+    public function setup(): void
     {
-        CRUD::setModel(\App\Models\Customer::class);
+        CRUD::setModel(Customer::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/customer');
         CRUD::setEntityNameStrings('customer', 'customers');
     }
 
-    /**
-     * Define what happens when the List operation is loaded.
-     * 
-     * @see  https://backpackforlaravel.com/docs/crud-operation-list-entries
-     * @return void
-     */
-    protected function setupListOperation()
+    protected function setupListOperation(): void
     {
-        CRUD::setFromDb(); // set columns from db columns.
-
-        /**
-         * Columns can be defined using the fluent syntax:
-         * - CRUD::column('price')->type('number');
-         */
-    }
-
-    /**
-     * Define what happens when the Create operation is loaded.
-     * 
-     * @see https://backpackforlaravel.com/docs/crud-operation-create
-     * @return void
-     */
-    protected function setupCreateOperation()
-    {
-        CRUD::setValidation(CustomerRequest::class);
-        CRUD::setFromDb(); // set fields from db columns.
         if (backpack_user()->is_super_admin) {
-            CRUD::field('organisation_id')
+            CRUD::column('organisation_id')
+                ->label('Organisatie')
                 ->type('select')
                 ->entity('organisation')
-                ->model(\App\Models\Organisation::class)
+                ->attribute('name')
+                ->model(Organisation::class);
+        }
+
+        CRUD::column('company_name')->label('Bedrijfsnaam / Naam');
+        CRUD::column('contact_name')->label('Contactpersoon');
+        CRUD::column('email')->label('E-mail');
+        CRUD::column('phone')->label('Telefoon');
+        CRUD::column('address')->label('Adres');
+        CRUD::column('postal_code')->label('Postcode');
+        CRUD::column('city')->label('Plaats');
+        CRUD::column('btw_number')->label('BTW-nummer');
+    }
+
+    protected function setupCreateOperation(): void
+    {
+        CRUD::setValidation(CustomerRequest::class);
+
+        if (backpack_user()->is_super_admin) {
+            CRUD::field('organisation_id')
+                ->label('Organisatie')
+                ->type('select')
+                ->entity('organisation')
+                ->model(Organisation::class)
                 ->attribute('name');
         }
 
-        /**
-         * Fields can be defined using the fluent syntax:
-         * - CRUD::field('price')->type('number');
-         */
+        CRUD::field('company_name')->label('Bedrijfsnaam / Naam');
+        CRUD::field('contact_name')->label('Contactpersoon');
+        CRUD::field('email')->label('E-mail')->type('email');
+        CRUD::field('phone')->label('Telefoonnummer');
+        CRUD::field('address')->label('Adres');
+        CRUD::field('postal_code')->label('Postcode');
+        CRUD::field('city')->label('Plaats');
+        CRUD::field('btw_number')->label('BTW-nummer');
     }
 
-    /**
-     * Define what happens when the Update operation is loaded.
-     * 
-     * @see https://backpackforlaravel.com/docs/crud-operation-update
-     * @return void
-     */
-    protected function setupUpdateOperation()
+    protected function setupUpdateOperation(): void
     {
         $this->setupCreateOperation();
+    }
+
+    protected function setupShowOperation(): void
+    {
+        $this->setupListOperation();
     }
 }
