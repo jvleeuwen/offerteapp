@@ -1,12 +1,9 @@
 @php
     $customersMap = \App\Models\Customer::all()->mapWithKeys(fn($c) => [
-        $c->id => trim(implode(', ', array_filter([$c->address, trim($c->postal_code . ' ' . $c->city)])))
-    ]);
-    $orgsMap = \App\Models\Organisation::all()->mapWithKeys(fn($o) => [
-        $o->id => ['address' => $o->full_address, 'rate' => (float) ($o->mileage_rate ?? 0.23)]
+        $c->id => $c->full_address,
     ]);
 @endphp
-<div id="mileage-maps" data-customers='@json($customersMap)' data-orgs='@json($orgsMap)' style="display:none;"></div>
+<div id="mileage-maps" data-customers='@json($customersMap)' style="display:none;"></div>
 
 @include('crud::fields.inc.wrapper_start')
 <div class="alert alert-light border d-flex justify-content-between align-items-center mb-0">
@@ -17,7 +14,7 @@
         <small class="text-muted ms-2" id="distance-status">Wordt ook automatisch herberekend zodra je een adres aanpast.</small>
     </div>
     <div class="fs-5">
-        Aftrekbaar bedrag: <strong id="mileage-deduction-preview">€ 0,00</strong>
+        Aftrekbaar bedrag: <strong id="mileage-deduction-preview">&euro; 0,00</strong>
     </div>
 </div>
 @include('crud::fields.inc.wrapper_end')
@@ -36,9 +33,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const mapsEl = document.getElementById('mileage-maps');
     const customersMap = JSON.parse(mapsEl.dataset.customers);
-    const orgsMap = JSON.parse(mapsEl.dataset.orgs);
     const customerSelect = document.querySelector('select[name="customer_id"]');
-    const orgSelect = document.querySelector('select[name="organisation_id"]');
 
     if (customerSelect) {
         customerSelect.addEventListener('change', function () {
@@ -49,23 +44,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    if (orgSelect) {
-        orgSelect.addEventListener('change', function () {
-            const org = orgsMap[this.value];
-            if (org) {
-                if (fromInput && !window.location.pathname.endsWith('/edit')) fromInput.value = org.address;
-                if (rateInput && !window.location.pathname.endsWith('/edit')) rateInput.value = org.rate;
-                fetchDistance();
-            }
-        });
-    }
-
     function updateDeductionPreview() {
         const km = parseFloat(kmInput?.value) || 0;
         const rate = parseFloat(rateInput?.value) || 0.23;
         const total = km * rate;
         if (previewEl) {
-            previewEl.textContent = '€ ' + total.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            previewEl.textContent = '\u20AC ' + total.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
     }
 

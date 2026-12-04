@@ -30,7 +30,15 @@ class UserCrudController extends CrudController
 
     protected function setupListOperation(): void
     {
-        CRUD::setFromDb();
+        CRUD::column('name')->label('Naam');
+        CRUD::column('email')->label('E-mail');
+        CRUD::column('organisation_id')
+            ->label('Organisatie')
+            ->type('select')
+            ->entity('organisation')
+            ->attribute('name')
+            ->model(\App\Models\Organisation::class);
+        CRUD::column('is_platform_admin')->type('boolean')->label('Platformbeheerder');
     }
 
     protected function setupCreateOperation(): void

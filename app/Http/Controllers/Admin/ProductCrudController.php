@@ -21,7 +21,7 @@ class ProductCrudController extends CrudController
     {
         CRUD::setModel(Product::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/product');
-        CRUD::setEntityNameStrings('product', 'products');
+        CRUD::setEntityNameStrings('product', 'producten');
         $this->denyAccessIfNotTenantUser();
     }
 
