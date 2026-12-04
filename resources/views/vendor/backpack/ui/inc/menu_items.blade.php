@@ -22,6 +22,7 @@
     <x-backpack::menu-item title="Mijn Organisatie" icon="la la-cog" :link="backpack_url('organisation')" />
     @if($user?->isOrganisationAdmin())
         <x-backpack::menu-item title="Gebruikers" icon="la la-users-cog" :link="backpack_url('user')" />
+        <x-backpack::menu-item title="Audit Log" icon="la la-history" :link="backpack_url('audit-log')" />
     @endif
 @endif
 

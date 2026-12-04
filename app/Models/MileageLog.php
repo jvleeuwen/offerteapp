@@ -6,10 +6,11 @@ use App\Models\Traits\BelongsToOrganisation;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Traits\Auditable;
 
 class MileageLog extends Model
 {
-    use CrudTrait, BelongsToOrganisation;
+    use CrudTrait, BelongsToOrganisation, Auditable;
 
     protected $fillable = [
         'organisation_id', 'order_id', 'customer_id', 'trip_date',
