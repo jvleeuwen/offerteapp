@@ -2,11 +2,19 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Models\Traits\BelongsToOrganisation;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
-class Product extends Model
+use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property int $organisation_id
+ * @property string $name
+ * @property string|null $description
+ * @property float|string|null $unit_price
+ * @property int $btw_percentage
+ */
+class Product extends Model
 {
     use CrudTrait, BelongsToOrganisation;
 

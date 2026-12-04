@@ -3,53 +3,28 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UserRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
-    public function authorize()
+    public function authorize(): bool
     {
-        // only allow updates if the user is logged in
-        return backpack_auth()->check();
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        return $user ? (bool) $user->is_super_admin : false;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
-    public function rules()
+    public function rules(): array
     {
-        return [
-            // 'name' => 'required|min:5|max:255'
-        ];
-    }
+        $userId = $this->route('id');
 
-    /**
-     * Get the validation attributes that apply to the request.
-     *
-     * @return array
-     */
-    public function attributes()
-    {
         return [
-            //
-        ];
-    }
-
-    /**
-     * Get the validation messages that apply to the request.
-     *
-     * @return array
-     */
-    public function messages()
-    {
-        return [
-            //
+            'organisation_id' => 'nullable|exists:organisations,id',
+            'name'            => 'required|string|max:255',
+            'email'           => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
+            'password'        => $userId ? 'nullable|string|min:8' : 'required|string|min:8',
+            'is_super_admin'  => 'boolean',
         ];
     }
 }

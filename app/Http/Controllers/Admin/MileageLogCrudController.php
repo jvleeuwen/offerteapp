@@ -55,9 +55,12 @@ class MileageLogCrudController extends CrudController
     {
         CRUD::setValidation(MileageLogRequest::class);
 
-        $userOrg = backpack_user()?->organisation;
-        $defaultFrom = $userOrg?->full_address ?? '';
-        $defaultRate = $userOrg?->mileage_rate ?? 0.23;
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+        $userOrg = $user?->organisation;
+        $defaultFrom = $userOrg ? $userOrg->full_address : '';
+        $defaultRate = $userOrg ? $userOrg->mileage_rate : 0.23;
+
 
         if (backpack_user()->is_super_admin) {
             CRUD::field('organisation_id')

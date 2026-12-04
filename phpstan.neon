@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+    level: 5
+    bootstrapFiles:
+        - vendor/backpack/crud/src/helpers.php
+    ignoreErrors:
+        - '#Call to an undefined method Backpack\\CRUD\\app\\Library\\CrudPanel\\Crud(Column|Field)::#'

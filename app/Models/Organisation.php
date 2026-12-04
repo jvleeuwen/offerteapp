@@ -5,6 +5,26 @@ namespace App\Models;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string|null $prefix
+ * @property string|null $logo
+ * @property string $primary_color
+ * @property string $secondary_color
+ * @property string|null $kvk_number
+ * @property string|null $btw_number
+ * @property bool $btw_exempt
+ * @property bool $auto_calculate_mileage
+ * @property float|string $mileage_rate
+ * @property string|null $address
+ * @property string|null $postal_code
+ * @property string|null $city
+ * @property string|null $email
+ * @property string|null $phone
+ * @property string|null $quote_footer
+ * @property-read string $full_address
+ */
 class Organisation extends Model
 {
     use CrudTrait;

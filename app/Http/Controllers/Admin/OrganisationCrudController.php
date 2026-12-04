@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\OrganisationRequest;
+use App\Models\Organisation;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 
@@ -20,7 +21,7 @@ class OrganisationCrudController extends CrudController
 
     public function setup(): void
     {
-        CRUD::setModel(\App\Models\Organisation::class);
+        CRUD::setModel(Organisation::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/organisation');
         CRUD::setEntityNameStrings('organisatie', 'organisaties');
 
@@ -40,6 +41,7 @@ class OrganisationCrudController extends CrudController
             ->label('Logo')
             ->type('image')
             ->disk('public')
+            ->prefix('storage/')
             ->height('40px')
             ->width('40px');
     }
@@ -52,7 +54,7 @@ class OrganisationCrudController extends CrudController
         CRUD::field('prefix')
             ->label('Offerte prefix (bijv. MBM)')
             ->attributes([
-                'maxlength' => 10,
+                'maxlength'   => 10,
                 'placeholder' => 'Laat leeg om automatisch de eerste 3 letters van de naam te gebruiken',
             ]);
         CRUD::field('kvk_number')->label('KvK-nummer');
@@ -70,8 +72,6 @@ class OrganisationCrudController extends CrudController
             ->type('upload')
             ->withFiles(true);
 
-
-
         CRUD::field('primary_color')
             ->label('Primaire huisstijlkleur (koppen & accenten)')
             ->type('color')
@@ -87,6 +87,7 @@ class OrganisationCrudController extends CrudController
         CRUD::field('quote_footer')
             ->label('Standaard voettekst op offertes (bijv. IBAN, betalingsvoorwaarden)')
             ->type('textarea');
+
         CRUD::field('auto_calculate_mileage')
             ->label('Automatisch kilometerregistratie (heen & terug) aanmaken bij elke order')
             ->type('checkbox');
@@ -130,12 +131,4 @@ class OrganisationCrudController extends CrudController
 
         return $response;
     }
-
-    // protected function handleLogoUpload(): void
-    // {
-    //     if (request()->hasFile('logo')) {
-    //         $path = request()->file('logo')->store('logos', 'public');
-    //         $this->crud->entry->update(['logo' => $path]);
-    //     }
-    // }
 }

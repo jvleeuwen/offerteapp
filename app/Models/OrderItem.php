@@ -5,6 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $order_id
+ * @property int|null $product_id
+ * @property string $description
+ * @property float|int $quantity
+ * @property float|int $unit_price
+ * @property int $btw_percentage
+ * @property float|int $line_total
+ * @property-read Order|null $order
+ * @property-read Product|null $product
+ */
 class OrderItem extends Model
 {
     protected $fillable = [
@@ -35,11 +47,17 @@ class OrderItem extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
+    /**
+     * @return BelongsTo<Product, $this>
+     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
