@@ -21,6 +21,9 @@ class CustomerCrudController extends CrudController
         CRUD::setModel(Customer::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/customer');
         CRUD::setEntityNameStrings('customer', 'customers');
+        if (backpack_user()->isPlatformAdmin() || !backpack_user()->organisation_id) {
+            CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
+        }
     }
 
     protected function setupListOperation(): void

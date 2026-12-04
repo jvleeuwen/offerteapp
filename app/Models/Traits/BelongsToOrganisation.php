@@ -15,31 +15,26 @@ trait BelongsToOrganisation
     protected static function bootBelongsToOrganisation(): void
     {
         static::creating(function ($model) {
-            /** @var \App\Models\User|null $user */
-            $user = backpack_user();
-
-            if ($user && !$user->isPlatformAdmin()) {
-                $model->organisation_id = $user->organisation_id;
-            } elseif (!$model->organisation_id && $user && $user->organisation_id) {
-                $model->organisation_id = $user->organisation_id;
+            if (backpack_auth()->check()) {
+                $model->organisation_id = backpack_user()->organisation_id;
             }
         });
 
         static::updating(function ($model) {
-            /** @var \App\Models\User|null $user */
-            $user = backpack_user();
-
-            if ($user && !$user->isPlatformAdmin()) {
-                $model->organisation_id = $user->organisation_id;
+            if (backpack_auth()->check()) {
+                $model->organisation_id = backpack_user()->organisation_id;
             }
         });
 
         static::addGlobalScope('organisation', function (Builder $builder) {
-            /** @var \App\Models\User|null $user */
-            $user = backpack_user();
-
-            if ($user && !$user->isPlatformAdmin()) {
-                $builder->where($builder->getQuery()->from . '.organisation_id', $user->organisation_id);
+            if (backpack_auth()->check()) {
+                $orgId = backpack_user()->organisation_id;
+                if ($orgId) {
+                    $builder->where($builder->getQuery()->from . '.organisation_id', $orgId);
+                } else {
+                    // Platform Admin without an organisation sees 0 private tenant records
+                    $builder->whereRaw('1 = 0');
+                }
             }
         });
     }

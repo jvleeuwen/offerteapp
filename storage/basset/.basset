@@ -352,5 +352,41 @@
         "asset_path": "https://www.gravatar.com/avatar/7eafedab0d2bddac1c2da2c39aff369fc3b8f12b6b5e35d08ebc83828768cba5.jpg?s=80&d=blank&r=g",
         "asset_disk_path": "basset/www.gravatar.com/avatar/7eafedab0d2bddac1c2da2c39aff369fc3b8f12b6b5e35d08ebc83828768cba5.jpg",
         "asset_attributes": []
+    },
+    "https://www.gravatar.com/avatar/d8877705a2101f27a45770b69af1988e60aa8f74823cb028d4721280cda10da1.jpg?s=80&d=blank&r=g": {
+        "asset_name": "https://www.gravatar.com/avatar/d8877705a2101f27a45770b69af1988e60aa8f74823cb028d4721280cda10da1.jpg?s=80&d=blank&r=g",
+        "asset_path": "https://www.gravatar.com/avatar/d8877705a2101f27a45770b69af1988e60aa8f74823cb028d4721280cda10da1.jpg?s=80&d=blank&r=g",
+        "asset_disk_path": "basset/www.gravatar.com/avatar/d8877705a2101f27a45770b69af1988e60aa8f74823cb028d4721280cda10da1.jpg",
+        "asset_attributes": []
+    },
+    "backpack/crud/fields/checkbox-field.js": {
+        "asset_name": "backpack/crud/fields/checkbox-field.js",
+        "asset_path": "Z:\\websites\\offerteapp\\backpack/crud/fields/checkbox-field.js",
+        "asset_disk_path": "basset/backpack/crud/fields/checkbox-field-2dcfdd58.js",
+        "asset_attributes": []
+    },
+    "backpack/crud/fields/upload-field.css": {
+        "asset_name": "backpack/crud/fields/upload-field.css",
+        "asset_path": "Z:\\websites\\offerteapp\\backpack/crud/fields/upload-field.css",
+        "asset_disk_path": "basset/backpack/crud/fields/upload-field-ccf2fd0e.css",
+        "asset_attributes": []
+    },
+    "backpack/crud/fields/upload-field.js": {
+        "asset_name": "backpack/crud/fields/upload-field.js",
+        "asset_path": "Z:\\websites\\offerteapp\\backpack/crud/fields/upload-field.js",
+        "asset_disk_path": "basset/backpack/crud/fields/upload-field-79a9ccc3.js",
+        "asset_attributes": []
+    },
+    "backpack/crud/fields/color.css": {
+        "asset_name": "backpack/crud/fields/color.css",
+        "asset_path": "Z:\\websites\\offerteapp\\backpack/crud/fields/color.css",
+        "asset_disk_path": "basset/backpack/crud/fields/color-9c77e97a.css",
+        "asset_attributes": []
+    },
+    "backpack/crud/fields/color.js": {
+        "asset_name": "backpack/crud/fields/color.js",
+        "asset_path": "Z:\\websites\\offerteapp\\backpack/crud/fields/color.js",
+        "asset_disk_path": "basset/backpack/crud/fields/color-97d81ba0.js",
+        "asset_attributes": []
     }
 }

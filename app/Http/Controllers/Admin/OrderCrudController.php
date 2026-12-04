@@ -28,6 +28,9 @@ class OrderCrudController extends CrudController
         CRUD::setModel(Order::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/order');
         CRUD::setEntityNameStrings('order', 'orders');
+        if (backpack_user()->isPlatformAdmin() || !backpack_user()->organisation_id) {
+            CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
+        }
     }
 
     protected function setupListOperation(): void

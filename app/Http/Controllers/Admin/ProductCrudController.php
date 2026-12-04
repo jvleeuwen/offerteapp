@@ -21,6 +21,9 @@ class ProductCrudController extends CrudController
         CRUD::setModel(Product::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/product');
         CRUD::setEntityNameStrings('product', 'products');
+        if (backpack_user()->isPlatformAdmin() || !backpack_user()->organisation_id) {
+            CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
+        }
     }
 
     protected function setupListOperation(): void

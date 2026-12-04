@@ -17,14 +17,14 @@ class DistanceCalculator
             return null;
         }
 
-        $osrmBase = 'https://' . 'router.project-osrm.org' . '/route/v1/driving/';
+        $osrmBase = rtrim((string) config('services.osrm.base_url'), '/') . '/route/v1/driving/';
         $routeUrl = $osrmBase
             . $fromCoords['lon'] . ',' . $fromCoords['lat'] . ';'
             . $toCoords['lon'] . ',' . $toCoords['lat']
             . '?overview=false';
 
         try {
-            $response = Http::withoutVerifying()->timeout(10)->get($routeUrl);
+            $response = Http::timeout(10)->get($routeUrl);
             $data = $response->json();
 
             if ($response->successful() && !empty($data['routes'][0]['distance'])) {
@@ -42,26 +42,27 @@ class DistanceCalculator
         return null;
     }
 
+    /**
+     * @return array{lon: string, lat: string}|null
+     */
     protected static function geocode(string $address): ?array
     {
         $clean = str_replace(',', ' ', trim($address));
         $clean = preg_replace('/\b([1-9][0-9]{3})\s*([A-Za-z]{2})\b/', '$1 $2', $clean);
-        $clean = preg_replace('/\s+/', ' ', $clean);
+        $clean = trim((string) preg_replace('/\s+/', ' ', (string) $clean));
 
         $cacheKey = 'pdok_v2_' . md5(strtolower($clean));
         if (Cache::has($cacheKey)) {
             return Cache::get($cacheKey);
         }
 
-        $endpoint = 'https://' . 'api.pdok.nl' . '/bzk/locatieserver/search/v3_1/free';
+        $endpoint = (string) config('services.pdok.geocoder_url');
 
         try {
-            $response = Http::withoutVerifying()
-                ->timeout(8)
-                ->get($endpoint, [
-                    'q'    => $clean,
-                    'rows' => 1,
-                ]);
+            $response = Http::timeout(8)->get($endpoint, [
+                'q'    => $clean,
+                'rows' => 1,
+            ]);
 
             $data = $response->json();
             $point = $data['response']['docs'][0]['centroide_ll'] ?? null;
@@ -72,7 +73,7 @@ class DistanceCalculator
                 return $coords;
             }
 
-            Log::warning('PDOK empty', ['q' => $clean, 'status' => $response->status(), 'url' => (string) $response->effectiveUri()]);
+            Log::warning('PDOK empty', ['q' => $clean, 'status' => $response->status()]);
         } catch (\Throwable $e) {
             Log::error('PDOK exception: ' . $e->getMessage());
         }
