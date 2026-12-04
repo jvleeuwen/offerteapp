@@ -21,7 +21,7 @@ class CustomerCrudController extends CrudController
     {
         CRUD::setModel(Customer::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/customer');
-        CRUD::setEntityNameStrings('customer', 'customers');
+        CRUD::setEntityNameStrings('klant', 'klanten');
         $this->denyAccessIfNotTenantUser();
     }
 

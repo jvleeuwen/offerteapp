@@ -7,10 +7,9 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Admin\Traits\RestrictsToTenant;
 use App\Http\Requests\OrderRequest;
 use App\Models\Customer;
-use App\Models\MileageLog;
 use App\Models\Order;
-use App\Services\DistanceCalculator;
 use App\Services\LineItemSyncService;
+use App\Services\OrderMileageService;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 
@@ -102,7 +101,7 @@ class OrderCrudController extends CrudController
         ]);
     }
 
-    public function store(LineItemSyncService $lineItemSync)
+    public function store(LineItemSyncService $lineItemSync, OrderMileageService $mileageService)
     {
         request()->merge([
             'order_number' => Order::generateOrderNumber((int) backpack_user()->organisation_id),
@@ -112,7 +111,7 @@ class OrderCrudController extends CrudController
         $lineItemSync->sync($this->crud->entry, (array) request()->input('items', []));
 
         if (request()->has('mileage_enabled')) {
-            $this->syncOrderMileage($this->crud->entry);
+            $mileageService->syncFromRequest($this->crud->entry, request()->all());
         } else {
             $this->crud->entry->createAutomaticMileageIfEnabled();
         }
@@ -120,46 +119,12 @@ class OrderCrudController extends CrudController
         return $response;
     }
 
-    public function update(LineItemSyncService $lineItemSync)
+    public function update(LineItemSyncService $lineItemSync, OrderMileageService $mileageService)
     {
         $response = $this->traitUpdate();
         $lineItemSync->sync($this->crud->entry, (array) request()->input('items', []));
-        $this->syncOrderMileage($this->crud->entry);
+        $mileageService->syncFromRequest($this->crud->entry, request()->all());
 
         return $response;
-    }
-
-    protected function syncOrderMileage(Order $order): void
-    {
-        if (!request()->boolean('mileage_enabled')) {
-            $order->mileageLog()->delete();
-            return;
-        }
-
-        $fromAddress = (string) request()->input('mileage_from_address');
-        $toAddress = (string) request()->input('mileage_to_address');
-        $isRoundTrip = request()->boolean('mileage_round_trip', true);
-        $km = request()->input('mileage_distance_km');
-        $defaultRate = $order->organisation ? $order->organisation->mileage_rate : 0.23;
-        $rate = (float) request()->input('mileage_rate_per_km', $defaultRate);
-
-        if (($km === null || $km === '') && $fromAddress && $toAddress) {
-            $km = DistanceCalculator::calculateKm($fromAddress, $toAddress, $isRoundTrip) ?? 0;
-        }
-
-        MileageLog::updateOrCreate(
-            ['order_id' => $order->id],
-            [
-                'organisation_id' => $order->organisation_id,
-                'customer_id'     => $order->customer_id,
-                'trip_date'       => $order->order_date->toDateString(),
-                'from_address'    => $fromAddress,
-                'to_address'      => $toAddress,
-                'is_round_trip'   => $isRoundTrip,
-                'distance_km'     => (float) ($km ?? 0),
-                'rate_per_km'     => $rate,
-                'notes'           => 'Rit bij order ' . $order->order_number,
-            ]
-        );
     }
 }

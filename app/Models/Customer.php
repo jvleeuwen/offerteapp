@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $postal_code
  * @property string|null $city
  * @property string|null $btw_number
+ * @property-read string $full_address
  */
 class Customer extends Model
 {
@@ -26,4 +27,12 @@ class Customer extends Model
         'organisation_id', 'company_name', 'contact_name', 'email', 'phone',
         'address', 'postal_code', 'city', 'btw_number',
     ];
+
+    public function getFullAddressAttribute(): string
+    {
+        return trim(implode(', ', array_filter([
+            $this->address,
+            trim($this->postal_code . ' ' . $this->city),
+        ])));
+    }
 }

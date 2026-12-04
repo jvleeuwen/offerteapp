@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Traits\BelongsToOrganisation;
 use App\Services\DistanceCalculator;
+use App\Services\DocumentNumberGenerator;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,16 +71,15 @@ class Order extends Model
 
     public static function generateOrderNumber(?int $organisationId = null): string
     {
-        return \App\Services\DocumentNumberGenerator::forOrder($organisationId);
+        return DocumentNumberGenerator::forOrder($organisationId);
     }
-
 
     public function recalculateTotals(): void
     {
         $items = $this->items()->get();
 
-        $subtotal = $items->sum(fn(OrderItem $item) => $item->quantity * $item->unit_price);
-        $btwTotal = $items->sum(fn(OrderItem $item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
+        $subtotal = $items->sum(fn (OrderItem $item) => $item->quantity * $item->unit_price);
+        $btwTotal = $items->sum(fn (OrderItem $item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
 
         $this->updateQuietly([
             'subtotal'  => round($subtotal, 2),
@@ -102,10 +102,7 @@ class Order extends Model
         }
 
         $fromAddress = $org->full_address;
-        $toAddress = trim(implode(', ', array_filter([
-            $customer->address,
-            trim($customer->postal_code . ' ' . $customer->city),
-        ])));
+        $toAddress = $customer->full_address;
 
         if (!$fromAddress || !$toAddress) {
             return;

@@ -4,7 +4,6 @@
 <div class="container-fluid">
 
     @if($isPlatformAdmin)
-    
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
             <h2 class="mb-0">Platformbeheer Dashboard</h2>
@@ -155,6 +154,7 @@
             @endforelse
         </div>
     </div>
+
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h3 class="card-title mb-0">Recent aangemaakte offertes</h3>
@@ -162,7 +162,6 @@
         </div>
         <div class="list-group list-group-flush">
             @forelse($recentQuotes as $quote)
-            <span class="badge {{ $quote->status->badgeClass() }}">{{ $quote->status->label() }}</span>
             <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <strong>{{ $quote->quote_number }}</strong>
@@ -170,7 +169,7 @@
                     <div class="text-muted small">Datum: {{ $quote->quote_date?->format('d-m-Y') }}</div>
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    <span class="badge {{ $badge['class'] }}">{{ $badge['label'] }}</span>
+                    <span class="badge {{ $quote->status->badgeClass() }}">{{ $quote->status->label() }}</span>
                     <strong>&euro; {{ number_format($quote->total, 2, ',', '.') }}</strong>
                     <div class="btn-group btn-group-sm">
                         <a href="{{ backpack_url('quote/' . $quote->id . '/pdf') }}" target="_blank" class="btn btn-outline-secondary">PDF</a>

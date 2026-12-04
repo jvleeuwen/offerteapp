@@ -1,28 +1,14 @@
 @php
-$quote = $crud->getCurrentEntry();
-$items = old('items', $quote ? $quote->items->toArray() : [['product_id' => '', 'description' => '', 'quantity' => 1, 'unit_price' => '0.00', 'btw_percentage' => 21]]);
-$products = \App\Models\Product::all();
-$isPlatformAdmin = backpack_user()?->is_platform_admin ?? false;
+    $quote = $crud->getCurrentEntry();
+    $items = old('items', $quote ? $quote->items->toArray() : [['product_id' => '', 'description' => '', 'quantity' => 1, 'unit_price' => '0.00', 'btw_percentage' => 21]]);
+    $products = \App\Models\Product::all();
+    $userOrg = $quote?->organisation ?? backpack_user()?->organisation;
+    $initialBtwExempt = (bool) ($userOrg?->btw_exempt ?? false);
 
-$orgsData = \App\Models\Organisation::all()->mapWithKeys(fn($org) => [
-    $org->id => [
-        'prefix'      => \App\Models\Quote::generateQuoteNumber($org->id),
-        'orderPrefix' => \App\Models\Order::generateOrderNumber($org->id),
-        'btwExempt'   => (bool) $org->btw_exempt,
-    ]
-]);
-
-
-
-$initialOrgId = $quote?->organisation_id ?? backpack_user()?->organisation_id ?? \App\Models\Organisation::first()?->id;
-$initialBtwExempt = $initialOrgId && isset($orgsData[$initialOrgId]) ? $orgsData[$initialOrgId]['btwExempt'] : false;
-
-$jsConfig = [
-'rowIndex' => count($items),
-'isPlatformAdmin' => $isPlatformAdmin,
-'orgsData' => $orgsData,
-'initialBtwExempt' => $initialBtwExempt,
-];
+    $jsConfig = [
+        'rowIndex'         => count($items),
+        'initialBtwExempt' => $initialBtwExempt,
+    ];
 @endphp
 
 @include('crud::fields.inc.wrapper_start')
@@ -54,7 +40,7 @@ $jsConfig = [
                         {{ ($item['product_id'] ?? '') == $product->id ? 'selected' : '' }}>
                         {{ $product->name }}
                         @if($product->unit_price !== null)
-                        (€{{ number_format($product->unit_price, 2, ',', '.') }})
+                        (&euro;{{ number_format($product->unit_price, 2, ',', '.') }})
                         @else
                         (Prijs invullen)
                         @endif
@@ -72,7 +58,7 @@ $jsConfig = [
                     <option value="0" {{ ($item['btw_percentage'] ?? 21) == 0 ? 'selected' : '' }}>0%</option>
                 </select>
             </td>
-            <td class="text-end align-middle fw-semibold item-line-total">€ 0,00</td>
+            <td class="text-end align-middle fw-semibold item-line-total">&euro; 0,00</td>
             <td class="text-center align-middle"><button type="button" class="btn btn-sm btn-danger remove-row">&times;</button></td>
         </tr>
         @endforeach
@@ -86,17 +72,17 @@ $jsConfig = [
         <div id="btw-summary-rows">
             <div class="d-flex justify-content-between mb-1">
                 <span>Subtotaal (excl. BTW):</span>
-                <strong id="quote-subtotal">€ 0,00</strong>
+                <strong id="quote-subtotal">&euro; 0,00</strong>
             </div>
             <div class="d-flex justify-content-between mb-2">
                 <span>BTW totaal:</span>
-                <strong id="quote-btw">€ 0,00</strong>
+                <strong id="quote-btw">&euro; 0,00</strong>
             </div>
             <hr class="my-1">
         </div>
         <div class="d-flex justify-content-between mt-1 fs-5">
             <strong id="quote-total-label">Totaal (incl. BTW):</strong>
-            <strong id="quote-total">€ 0,00</strong>
+            <strong id="quote-total">&euro; 0,00</strong>
         </div>
         <small id="btw-exempt-note" class="text-muted mt-1" style="display:none;">Vrijgesteld van BTW</small>
     </div>
@@ -104,6 +90,7 @@ $jsConfig = [
 
 <div id="quote-items-config" data-config='@json($jsConfig)' style="display:none;"></div>
 @include('crud::fields.inc.wrapper_end')
+
 @push('after_scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -114,7 +101,7 @@ $jsConfig = [
         const tableBody = document.querySelector('#quote-items-table tbody');
 
         function formatEuro(amount) {
-            return '€ ' + amount.toLocaleString('nl-NL', {
+            return '\u20AC ' + amount.toLocaleString('nl-NL', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
@@ -199,11 +186,11 @@ $jsConfig = [
 
         tableBody.addEventListener('change', function(e) {
             if (e.target.classList.contains('product-select')) {
-                const option = e.target.selectedOptions[0];
+                const option = e.target.selectedOptions.item(0);
                 const row = e.target.closest('tr');
                 const priceInput = row.querySelector('.item-price');
 
-                if (option.value) {
+                if (option && option.value) {
                     row.querySelector('.item-desc').value = option.dataset.name;
                     row.querySelector('.item-btw').value = isBtwExempt ? '0' : option.dataset.btw;
 
@@ -218,38 +205,8 @@ $jsConfig = [
             recalculateTotals();
         });
 
-    if (config.isPlatformAdmin) {
-        const orgSelect = document.querySelector('select[name="organisation_id"]');
-        const quoteInput = document.querySelector('input[name="quote_number"]');
-        const orderInput = document.querySelector('input[name="order_number"]');
-
-        function handleOrgChange() {
-            const orgInfo = orgSelect ? config.orgsData[orgSelect.value] : null;
-            if (orgInfo) {
-                if (!window.location.pathname.endsWith('/edit')) {
-                    if (quoteInput) quoteInput.value = orgInfo.prefix;
-                    if (orderInput) orderInput.value = orgInfo.orderPrefix;
-                }
-                isBtwExempt = orgInfo.btwExempt;
-                if (!isBtwExempt) {
-                    tableBody.querySelectorAll('.item-btw').forEach(sel => {
-                        if (sel.value === '0') sel.value = '21';
-                    });
-                }
-                applyBtwVisibility();
-                recalculateTotals();
-            }
-        }
-
-        if (orgSelect) {
-            orgSelect.addEventListener('change', handleOrgChange);
-            handleOrgChange();
-        }
-    }
-
-
-    applyBtwVisibility();
-    recalculateTotals();
-});
+        applyBtwVisibility();
+        recalculateTotals();
+    });
 </script>
 @endpush
