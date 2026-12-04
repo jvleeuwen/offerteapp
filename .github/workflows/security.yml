@@ -63,11 +63,18 @@ jobs:
 
       - name: Start Laravel Server & Authenticate Session for ZAP
         run: |
-          nohup php artisan serve --host=127.0.0.1 --port=8000 > laravel.log 2>&1 &
-          sleep 5
+          nohup php artisan serve --host=0.0.0.0 --port=8000 > laravel.log 2>&1 &
+
+          # Wacht tot Laravel klaar is met opstarten (max 15 seconden)
+          for i in $(seq 1 15); do
+            if curl -s http://localhost:8000/admin/login > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
 
           # 1. Haal CSRF-token op van de Backpack loginpagina
-          LOGIN_HTML=$(curl -s -c cookies.txt http://127.0.0)
+          LOGIN_HTML=$(curl -s -c cookies.txt http://localhost:8000/admin/login)
           CSRF_TOKEN=$(echo "$LOGIN_HTML" | grep -oP 'name="_token" value="\K[^"]+' | head -1)
 
           # 2. Log in met het seeded account zodat ZAP achter de login kan scannen
@@ -75,7 +82,7 @@ jobs:
             -d "_token=${CSRF_TOKEN}" \
             -d "email=admin@test.nl" \
             -d "password=admin123" \
-            http://127.0.0 > /dev/null
+            http://localhost:8000/admin/login > /dev/null
 
           # 3. Bouw de Cookie-header op uit cookies.txt
           COOKIE_HEADER=$(awk '!/^#/ && NF==7 {printf "%s=%s; ", $6, $7}' cookies.txt | sed 's/; $//')
@@ -84,7 +91,7 @@ jobs:
       - name: Run Authenticated OWASP ZAP Pentest
         uses: zaproxy/action-baseline@v0.12.0
         with:
-          target: 'http://127.0.0'
+          target: 'http://localhost:8000/admin/dashboard'
           allow_issue_writing: false
           artifact_name: 'owasp-zap-pentest-report'
           cmd_options: >
