@@ -22,6 +22,9 @@ Route::group([
     Route::crud('organisation', 'OrganisationCrudController');
     Route::crud('product', 'ProductCrudController');
     Route::get('quote/{id}/pdf', 'QuoteCrudController@downloadPdf')->name('quote.pdf');
+    Route::crud('order', 'OrderCrudController');
+    Route::get('quote/{id}/convert-to-order', 'QuoteCrudController@convertToOrder')->name('quote.convert');
+
 }); // this should be the absolute last line of this file
 
 /**

@@ -5,11 +5,14 @@ $products = \App\Models\Product::all();
 $isSuperAdmin = backpack_user()?->is_super_admin ?? false;
 
 $orgsData = \App\Models\Organisation::all()->mapWithKeys(fn($org) => [
-$org->id => [
-'prefix' => \App\Models\Quote::generateQuoteNumber($org->id),
-'btwExempt' => (bool) $org->btw_exempt,
-]
+    $org->id => [
+        'prefix'      => \App\Models\Quote::generateQuoteNumber($org->id),
+        'orderPrefix' => \App\Models\Order::generateOrderNumber($org->id),
+        'btwExempt'   => (bool) $org->btw_exempt,
+    ]
 ]);
+
+
 
 $initialOrgId = $quote?->organisation_id ?? backpack_user()?->organisation_id ?? \App\Models\Organisation::first()?->id;
 $initialBtwExempt = $initialOrgId && isset($orgsData[$initialOrgId]) ? $orgsData[$initialOrgId]['btwExempt'] : false;
@@ -215,35 +218,38 @@ $jsConfig = [
             recalculateTotals();
         });
 
-        if (config.isSuperAdmin) {
-            const orgSelect = document.querySelector('select[name="organisation_id"]');
-            const quoteInput = document.querySelector('input[name="quote_number"]');
+    if (config.isSuperAdmin) {
+        const orgSelect = document.querySelector('select[name="organisation_id"]');
+        const quoteInput = document.querySelector('input[name="quote_number"]');
+        const orderInput = document.querySelector('input[name="order_number"]');
 
-            function handleOrgChange() {
-                const orgInfo = orgSelect ? config.orgsData[orgSelect.value] : null;
-                if (orgInfo) {
-                    if (quoteInput && !window.location.pathname.endsWith('/edit')) {
-                        quoteInput.value = orgInfo.prefix;
-                    }
-                    isBtwExempt = orgInfo.btwExempt;
-                    if (!isBtwExempt) {
-                        tableBody.querySelectorAll('.item-btw').forEach(sel => {
-                            if (sel.value === '0') sel.value = '21';
-                        });
-                    }
-                    applyBtwVisibility();
-                    recalculateTotals();
+        function handleOrgChange() {
+            const orgInfo = orgSelect ? config.orgsData[orgSelect.value] : null;
+            if (orgInfo) {
+                if (!window.location.pathname.endsWith('/edit')) {
+                    if (quoteInput) quoteInput.value = orgInfo.prefix;
+                    if (orderInput) orderInput.value = orgInfo.orderPrefix;
                 }
-            }
-
-            if (orgSelect) {
-                orgSelect.addEventListener('change', handleOrgChange);
-                handleOrgChange();
+                isBtwExempt = orgInfo.btwExempt;
+                if (!isBtwExempt) {
+                    tableBody.querySelectorAll('.item-btw').forEach(sel => {
+                        if (sel.value === '0') sel.value = '21';
+                    });
+                }
+                applyBtwVisibility();
+                recalculateTotals();
             }
         }
 
-        applyBtwVisibility();
-        recalculateTotals();
-    });
+        if (orgSelect) {
+            orgSelect.addEventListener('change', handleOrgChange);
+            handleOrgChange();
+        }
+    }
+
+
+    applyBtwVisibility();
+    recalculateTotals();
+});
 </script>
 @endpush

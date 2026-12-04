@@ -42,6 +42,14 @@ class QuoteCrudController extends CrudController
         ]);
         CRUD::column('total')->type('number')->prefix('€ ')->decimals(2)->label('Totaal (incl. BTW)');
         CRUD::addButtonFromView('line', 'download_pdf', 'download_pdf', 'beginning');
+        CRUD::addButtonFromView('line', 'convert_to_order', 'convert_to_order', 'beginning');
+        CRUD::field('status')->label('Status')->type('select_from_array')->options([
+            'draft'     => 'Concept',
+            'sent'      => 'Verzonden',
+            'accepted'  => 'Geaccepteerd',
+            'converted' => 'Omgezet naar order',
+            'rejected'  => 'Afgewezen',
+        ])->default('draft');
     }
 
     protected function setupCreateOperation(): void
@@ -86,6 +94,13 @@ class QuoteCrudController extends CrudController
             ->type('quote_items');
 
         CRUD::field('notes')->label('Opmerkingen')->type('textarea');
+        CRUD::field('status')->label('Status')->type('select_from_array')->options([
+            'draft'     => 'Concept',
+            'sent'      => 'Verzonden',
+            'accepted'  => 'Geaccepteerd',
+            'converted' => 'Omgezet naar order',
+            'rejected'  => 'Afgewezen',
+        ])->default('draft');
     }
 
     protected function setupUpdateOperation(): void
@@ -144,5 +159,41 @@ class QuoteCrudController extends CrudController
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.quote', compact('quote'));
 
         return $pdf->stream($quote->quote_number . '.pdf');
+    }
+    public function convertToOrder(int $id)
+    {
+        $quote = Quote::with('items')->findOrFail($id);
+
+        if ($quote->order) {
+            \Alert::warning('Deze offerte is al omgezet naar order ' . $quote->order->order_number)->flash();
+            return redirect()->back();
+        }
+
+        $order = \App\Models\Order::create([
+            'organisation_id' => $quote->organisation_id,
+            'customer_id'     => $quote->customer_id,
+            'quote_id'        => $quote->id,
+            'order_number'    => \App\Models\Order::generateOrderNumber($quote->organisation_id),
+            'order_date'      => now()->toDateString(),
+            'payment_method'  => 'overboeking',
+            'payment_status'  => 'open',
+            'notes'           => $quote->notes,
+        ]);
+
+        foreach ($quote->items as $item) {
+            $order->items()->create([
+                'product_id'     => $item->product_id,
+                'description'    => $item->description,
+                'quantity'       => $item->quantity,
+                'unit_price'     => $item->unit_price,
+                'btw_percentage' => $item->btw_percentage,
+            ]);
+        }
+
+        $order->recalculateTotals();
+        $quote->update(['status' => 'converted']);
+
+        \Alert::success('Offerte omgezet naar order ' . $order->order_number)->flash();
+        return redirect(backpack_url('order/' . $order->id . '/edit'));
     }
 }

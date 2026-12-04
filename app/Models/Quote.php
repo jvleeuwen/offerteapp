@@ -57,6 +57,12 @@ class Quote extends Model
         return $this->hasMany(QuoteItem::class);
     }
 
+    public function order(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Order::class);
+    }
+
+
     public function recalculateTotals(): void
     {
         $items = $this->items()->get();

@@ -4,6 +4,7 @@
 <x-backpack::menu-item title="Customers" icon="la la-question" :link="backpack_url('customer')" />
 <x-backpack::menu-item title="Quotes" icon="la la-question" :link="backpack_url('quote')" />
 <x-backpack::menu-item title="Products" icon="la la-question" :link="backpack_url('product')" />
+<x-backpack::menu-item title="Orders" icon="la la-shopping-cart" :link="backpack_url('order')" />
 @if(backpack_user()?->is_super_admin)
     <x-backpack::menu-item title="Organisations" icon="la la-building" :link="backpack_url('organisation')" />
     <x-backpack::menu-item title="Users" icon="la la-user-shield" :link="backpack_url('user')" />
@@ -35,3 +36,5 @@
         </li>
     @endif
 @endif
+
+<x-backpack::menu-item title="Orders" icon="la la-question" :link="backpack_url('order')" />

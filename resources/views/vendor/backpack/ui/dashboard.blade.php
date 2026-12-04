@@ -5,36 +5,48 @@
     $isSuperAdmin = (bool) ($user?->is_super_admin ?? false);
     $selectedOrgId = $isSuperAdmin ? request('organisation_id') : $user?->organisation_id;
 
-    // Basisqueries (Global Scope filtert automatisch voor gewone gebruikers)
     $quoteQuery = \App\Models\Quote::query();
-    $customerQuery = \App\Models\Customer::query();
+    $orderQuery = \App\Models\Order::query();
 
-    // Als super-admin een specifieke organisatie kiest in het dashboard-filter
     if ($isSuperAdmin && $selectedOrgId) {
         $quoteQuery->where('organisation_id', $selectedOrgId);
-        $customerQuery->where('organisation_id', $selectedOrgId);
+        $orderQuery->where('organisation_id', $selectedOrgId);
     }
 
-    // KPI-berekeningen
     $openQuotesCount = (clone $quoteQuery)->whereIn('status', ['draft', 'sent'])->count();
     $openQuotesValue = (clone $quoteQuery)->whereIn('status', ['draft', 'sent'])->sum('total');
 
-    $acceptedQuotesCount = (clone $quoteQuery)->where('status', 'accepted')->count();
-    $acceptedRevenue = (clone $quoteQuery)->where('status', 'accepted')->sum('total');
+    $openOrdersCount = (clone $orderQuery)->where('payment_status', 'open')->count();
+    $openOrdersValue = (clone $orderQuery)->where('payment_status', 'open')->sum('total');
 
-    $acceptedThisMonth = (clone $quoteQuery)
+    $paidOrdersRevenue = (clone $orderQuery)->where('payment_status', 'paid')->sum('total');
+    $unconvertedAcceptedRevenue = (clone $quoteQuery)->where('status', 'accepted')->sum('total');
+    $totalRevenue = $paidOrdersRevenue + $unconvertedAcceptedRevenue;
+
+    $paidOrdersThisMonth = (clone $orderQuery)
+        ->where('payment_status', 'paid')
+        ->whereYear('order_date', now()->year)
+        ->whereMonth('order_date', now()->month)
+        ->sum('total');
+
+    $acceptedQuotesThisMonth = (clone $quoteQuery)
         ->where('status', 'accepted')
         ->whereYear('accepted_at', now()->year)
         ->whereMonth('accepted_at', now()->month)
         ->sum('total');
 
-    $customersCount = $customerQuery->count();
+    $revenueThisMonth = $paidOrdersThisMonth + $acceptedQuotesThisMonth;
 
-    // Recente offertes
+    $recentOrders = (clone $orderQuery)
+        ->with(['customer', 'organisation'])
+        ->latest()
+        ->take(6)
+        ->get();
+
     $recentQuotes = (clone $quoteQuery)
         ->with(['customer', 'organisation'])
         ->latest()
-        ->take(8)
+        ->take(6)
         ->get();
 
     $organisations = $isSuperAdmin ? \App\Models\Organisation::orderBy('name')->get() : collect();
@@ -45,16 +57,15 @@
 @section('content')
 <div class="container-fluid">
 
-    <!-- Header & Organisatie-filter voor Super Admin -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
             <h2 class="mb-0">
                 Dashboard {{ $activeOrg ? '— ' . $activeOrg->name : '(Alle organisaties)' }}
             </h2>
-            <p class="text-muted mb-0">Overzicht van offertes, openstaande posten en geaccepteerde omzet.</p>
+            <p class="text-muted mb-0">Overzicht van directe orders, openstaande offertes en totale omzet.</p>
         </div>
 
-        <div class="d-flex gap-2 mt-2 mt-md-0">
+        <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
             @if($isSuperAdmin)
                 <form method="GET" action="{{ backpack_url('dashboard') }}" class="d-flex align-items-center">
                     <select name="organisation_id" onchange="this.form.submit()" class="form-select">
@@ -68,14 +79,41 @@
                 </form>
             @endif
 
+            <a href="{{ backpack_url('order/create') }}" class="btn btn-outline-primary">
+                <i class="la la-plus"></i> Nieuwe order / Tikkie
+            </a>
+
             <a href="{{ backpack_url('quote/create') }}" class="btn btn-primary" style="background-color: {{ $accentColor }}; border-color: {{ $accentColor }};">
                 <i class="la la-plus"></i> Nieuwe offerte
             </a>
         </div>
     </div>
 
-    <!-- KPI Kaarten -->
     <div class="row row-cards mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="subheader">Totale omzet</div>
+                    <div class="h1 mb-1 text-success">&euro; {{ number_format($totalRevenue, 2, ',', '.') }}</div>
+                    <div class="text-muted small">
+                        Orders betaald: <strong>&euro; {{ number_format($paidOrdersRevenue, 2, ',', '.') }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="subheader">Omzet deze maand</div>
+                    <div class="h1 mb-1">&euro; {{ number_format($revenueThisMonth, 2, ',', '.') }}</div>
+                    <div class="text-muted small">
+                        {{ now()->translatedFormat('F Y') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="col-sm-6 col-lg-3">
             <div class="card">
                 <div class="card-body">
@@ -91,41 +129,72 @@
         <div class="col-sm-6 col-lg-3">
             <div class="card">
                 <div class="card-body">
-                    <div class="subheader">Geaccepteerde omzet (totaal)</div>
-                    <div class="h1 mb-1 text-success">&euro; {{ number_format($acceptedRevenue, 2, ',', '.') }}</div>
+                    <div class="subheader">Openstaande orders</div>
+                    <div class="h1 mb-1">{{ $openOrdersCount }}</div>
                     <div class="text-muted small">
-                        Uit <strong>{{ $acceptedQuotesCount }}</strong> geaccepteerde offerte(s)
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-sm-6 col-lg-3">
-            <div class="card">
-                <div class="card-body">
-                    <div class="subheader">Geaccepteerd deze maand</div>
-                    <div class="h1 mb-1">&euro; {{ number_format($acceptedThisMonth, 2, ',', '.') }}</div>
-                    <div class="text-muted small">
-                        {{ now()->translatedFormat('F Y') }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-sm-6 col-lg-3">
-            <div class="card">
-                <div class="card-body">
-                    <div class="subheader">Totaal klanten</div>
-                    <div class="h1 mb-1">{{ $customersCount }}</div>
-                    <div class="text-muted small">
-                        <a href="{{ backpack_url('customer') }}">Bekijk klanten &rarr;</a>
+                        Nog te ontvangen: <strong>&euro; {{ number_format($openOrdersValue, 2, ',', '.') }}</strong>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="card-title mb-0">Recente orders &amp; directe afrekeningen</h3>
+            <a href="{{ backpack_url('order') }}" class="btn btn-sm btn-outline-secondary">Alle orders</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table card-table table-vcenter">
+                <thead>
+                    <tr>
+                        <th>Ordernummer</th>
+                        @if($isSuperAdmin && !$selectedOrgId)
+                            <th>Organisatie</th>
+                        @endif
+                        <th>Klant</th>
+                        <th>Datum</th>
+                        <th>Betaalwijze</th>
+                        <th>Status</th>
+                        <th class="text-end">Totaal</th>
+                        <th class="text-end">Acties</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($recentOrders as $order)
+                        <tr>
+                            <td><strong>{{ $order->order_number }}</strong></td>
+                            @if($isSuperAdmin && !$selectedOrgId)
+                                <td>{{ $order->organisation?->name ?? '-' }}</td>
+                            @endif
+                            <td>{{ $order->customer?->company_name ?? 'Losse klant op locatie' }}</td>
+                            <td>{{ $order->order_date?->format('d-m-Y') }}</td>
+                            <td class="text-capitalize">{{ $order->payment_method }}</td>
+                            <td>
+                                @if($order->payment_status === 'paid')
+                                    <span class="badge bg-success text-white">Betaald</span>
+                                @else
+                                    <span class="badge bg-warning text-dark">Openstaand</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-semibold">&euro; {{ number_format($order->total, 2, ',', '.') }}</td>
+                            <td class="text-end">
+                                <a href="{{ backpack_url('order/' . $order->id . '/edit') }}" class="btn btn-sm btn-outline-primary">
+                                    Bewerk
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                Nog geen orders geregistreerd. <a href="{{ backpack_url('order/create') }}">Registreer een directe order / Tikkie &rarr;</a>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 
-    <!-- Recente Offertes Tabel -->
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h3 class="card-title mb-0">Recent aangemaakte offertes</h3>
@@ -158,10 +227,11 @@
                             <td>
                                 @php
                                     $statusBadges = [
-                                        'draft' => ['label' => 'Concept', 'class' => 'bg-secondary text-white'],
-                                        'sent' => ['label' => 'Verzonden', 'class' => 'bg-info text-white'],
-                                        'accepted' => ['label' => 'Geaccepteerd', 'class' => 'bg-success text-white'],
-                                        'rejected' => ['label' => 'Afgewezen', 'class' => 'bg-danger text-white'],
+                                        'draft'     => ['label' => 'Concept', 'class' => 'bg-secondary text-white'],
+                                        'sent'      => ['label' => 'Verzonden', 'class' => 'bg-info text-white'],
+                                        'accepted'  => ['label' => 'Geaccepteerd', 'class' => 'bg-success text-white'],
+                                        'converted' => ['label' => 'Omgezet naar order', 'class' => 'bg-primary text-white'],
+                                        'rejected'  => ['label' => 'Afgewezen', 'class' => 'bg-danger text-white'],
                                     ];
                                     $badge = $statusBadges[$quote->status] ?? ['label' => $quote->status, 'class' => 'bg-secondary text-white'];
                                 @endphp
