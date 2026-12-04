@@ -25,7 +25,10 @@ class OrganisationCrudController extends CrudController
         CRUD::setRoute(config('backpack.base.route_prefix') . '/organisation');
         CRUD::setEntityNameStrings('organisatie', 'organisaties');
 
-        if (!backpack_user()->is_super_admin) {
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        if (!$user || !$user->isPlatformAdmin()) {
             CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
         }
     }

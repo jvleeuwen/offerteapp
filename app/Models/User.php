@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property string $name
  * @property string $email
  * @property string $password
- * @property bool $is_super_admin
+ * @property bool $is_platform_admin
  * @property-read Organisation|null $organisation
  */
 class User extends Authenticatable
@@ -24,7 +24,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'is_super_admin',
+        'is_platform_admin',
     ];
 
     protected $hidden = [
@@ -35,8 +35,13 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
-        'is_super_admin'    => 'boolean',
+        'is_platform_admin' => 'boolean',
     ];
+
+    public function isPlatformAdmin(): bool
+    {
+        return (bool) $this->is_platform_admin;
+    }
 
     /**
      * @return BelongsTo<Organisation, $this>

@@ -13,7 +13,7 @@
 
         <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
             <form method="GET" action="{{ backpack_url('reports/btw') }}" class="d-flex gap-2">
-                @if($isSuperAdmin)
+                @if($isPlatformAdmin)
                     <select name="organisation_id" onchange="this.form.submit()" class="form-select">
                         <option value="">Alle organisaties</option>
                         @foreach($organisations as $org)
@@ -52,7 +52,6 @@
         </div>
     @endif
 
-    <!-- Kwartaal & BTW-aangifte tabel -->
     <div class="card mb-4">
         <div class="card-header">
             <h3 class="card-title mb-0">Kwartaaloverzicht voor BTW-aangifte (Rubriek 1a, 1b &amp; 1e)</h3>
@@ -119,7 +118,6 @@
         </div>
     </div>
 
-    <!-- Uitsplitsing per betaalmethode -->
     <div class="card mb-4">
         <div class="card-header">
             <h3 class="card-title mb-0">Omzet per betaalmethode ({{ $year }})</h3>
@@ -150,7 +148,6 @@
         </div>
     </div>
 
-    <!-- Kilometeraftrek & Winstberekening -->
     <div class="card">
         <div class="card-header">
             <h3 class="card-title mb-0">Zakelijke kilometeraftrek &amp; resultaat ({{ $year }})</h3>

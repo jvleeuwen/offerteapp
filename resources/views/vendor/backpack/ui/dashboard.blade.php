@@ -2,13 +2,13 @@
 
 @php
     $user = backpack_user();
-    $isSuperAdmin = (bool) ($user?->is_super_admin ?? false);
-    $selectedOrgId = $isSuperAdmin ? request('organisation_id') : $user?->organisation_id;
+    $isPlatformAdmin = (bool) ($user?->is_platform_admin ?? false);
+    $selectedOrgId = $isPlatformAdmin ? request('organisation_id') : $user?->organisation_id;
 
     $quoteQuery = \App\Models\Quote::query();
     $orderQuery = \App\Models\Order::query();
 
-    if ($isSuperAdmin && $selectedOrgId) {
+    if ($isPlatformAdmin && $selectedOrgId) {
         $quoteQuery->where('organisation_id', $selectedOrgId);
         $orderQuery->where('organisation_id', $selectedOrgId);
     }
@@ -49,7 +49,7 @@
         ->take(6)
         ->get();
 
-    $organisations = $isSuperAdmin ? \App\Models\Organisation::orderBy('name')->get() : collect();
+    $organisations = $isPlatformAdmin ? \App\Models\Organisation::orderBy('name')->get() : collect();
     $activeOrg = $selectedOrgId ? \App\Models\Organisation::find($selectedOrgId) : $user?->organisation;
     $accentColor = $activeOrg?->primary_color ?? '#1e293b';
 @endphp
@@ -66,7 +66,7 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
-            @if($isSuperAdmin)
+            @if($isPlatformAdmin)
                 <form method="GET" action="{{ backpack_url('dashboard') }}" class="d-flex align-items-center">
                     <select name="organisation_id" onchange="this.form.submit()" class="form-select">
                         <option value="">Alle organisaties</option>
@@ -148,7 +148,7 @@
                 <thead>
                     <tr>
                         <th>Ordernummer</th>
-                        @if($isSuperAdmin && !$selectedOrgId)
+                        @if($isPlatformAdmin && !$selectedOrgId)
                             <th>Organisatie</th>
                         @endif
                         <th>Klant</th>
@@ -163,7 +163,7 @@
                     @forelse($recentOrders as $order)
                         <tr>
                             <td><strong>{{ $order->order_number }}</strong></td>
-                            @if($isSuperAdmin && !$selectedOrgId)
+                            @if($isPlatformAdmin && !$selectedOrgId)
                                 <td>{{ $order->organisation?->name ?? '-' }}</td>
                             @endif
                             <td>{{ $order->customer?->company_name ?? 'Losse klant op locatie' }}</td>
@@ -205,7 +205,7 @@
                 <thead>
                     <tr>
                         <th>Offertenummer</th>
-                        @if($isSuperAdmin && !$selectedOrgId)
+                        @if($isPlatformAdmin && !$selectedOrgId)
                             <th>Organisatie</th>
                         @endif
                         <th>Klant</th>
@@ -219,7 +219,7 @@
                     @forelse($recentQuotes as $quote)
                         <tr>
                             <td><strong>{{ $quote->quote_number }}</strong></td>
-                            @if($isSuperAdmin && !$selectedOrgId)
+                            @if($isPlatformAdmin && !$selectedOrgId)
                                 <td>{{ $quote->organisation?->name ?? '-' }}</td>
                             @endif
                             <td>{{ $quote->customer?->company_name ?? '-' }}</td>

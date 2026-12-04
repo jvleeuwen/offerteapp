@@ -13,10 +13,11 @@ class CustomerRequest extends FormRequest
 
     public function rules(): array
     {
+        /** @var \App\Models\User|null $user */
         $user = backpack_user();
 
         return [
-            'organisation_id' => $user?->is_super_admin ? 'required|exists:organisations,id' : 'nullable',
+            'organisation_id' => $user?->isPlatformAdmin() ? 'required|exists:organisations,id' : 'nullable',
             'company_name'    => 'required|string|max:255',
             'contact_name'    => 'nullable|string|max:255',
             'email'           => 'nullable|email|max:255',

@@ -9,7 +9,7 @@
 <x-backpack::menu-item title="Kilometers" icon="la la-car" :link="backpack_url('mileage-log')" />
 <x-backpack::menu-item title="Boekhouding & BTW" icon="la la-chart-bar" :link="backpack_url('reports/btw')" />
 
-@if(backpack_user()?->is_super_admin)
+@if(backpack_user()?->is_platform_admin)
     <x-backpack::menu-separator title="Beheer" />
     <x-backpack::menu-item title="Organisaties" icon="la la-building" :link="backpack_url('organisation')" />
     <x-backpack::menu-item title="Gebruikers" icon="la la-user-shield" :link="backpack_url('user')" />

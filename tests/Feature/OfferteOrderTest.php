@@ -25,7 +25,7 @@ class OfferteOrderTest extends TestCase
             'email'           => 'zonnestraal@example.test',
             'password'        => bcrypt('password'),
             'organisation_id' => $orgA->id,
-            'is_super_admin'  => false,
+            'is_platform_admin'  => false,
         ]);
 
         $userB = User::create([
@@ -33,7 +33,7 @@ class OfferteOrderTest extends TestCase
             'email'           => 'veluwe@example.test',
             'password'        => bcrypt('password'),
             'organisation_id' => $orgB->id,
-            'is_super_admin'  => false,
+            'is_platform_admin'  => false,
         ]);
 
         $customerA = Customer::create(['organisation_id' => $orgA->id, 'company_name' => 'Bakkerij De Korenaar']);
@@ -74,7 +74,7 @@ class OfferteOrderTest extends TestCase
             'email'           => 'usera@example.test',
             'password'        => bcrypt('password'),
             'organisation_id' => $orgA->id,
-            'is_super_admin'  => false,
+            'is_platform_admin'  => false,
         ]);
 
         $customerB = Customer::create(['organisation_id' => $orgB->id, 'company_name' => 'Klant van B']);
@@ -108,7 +108,7 @@ class OfferteOrderTest extends TestCase
             'email'           => 'admin@veluwe.test',
             'password'        => bcrypt('password'),
             'organisation_id' => $org->id,
-            'is_super_admin'  => false,
+            'is_platform_admin'  => false,
         ]);
 
         $customer = Customer::create(['organisation_id' => $org->id, 'company_name' => 'Klant Noord']);
@@ -151,7 +151,7 @@ class OfferteOrderTest extends TestCase
             'email'           => 'a@example.test',
             'password'        => bcrypt('password'),
             'organisation_id' => $orgA->id,
-            'is_super_admin'  => false,
+            'is_platform_admin'  => false,
         ]);
 
         $orderA = Order::create([

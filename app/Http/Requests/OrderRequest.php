@@ -16,13 +16,12 @@ class OrderRequest extends FormRequest
     {
         /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $orgId = ($user && $user->is_super_admin)
+        $orgId = ($user && $user->isPlatformAdmin())
             ? ($this->input('organisation_id') ?? $user->organisation_id)
             : $user?->organisation_id;
 
-
         return [
-            'organisation_id' => $user?->is_super_admin ? 'required|exists:organisations,id' : 'nullable',
+            'organisation_id' => ($user && $user->isPlatformAdmin()) ? 'required|exists:organisations,id' : 'nullable',
             'customer_id' => [
                 'nullable',
                 Rule::exists('customers', 'id')->where(function ($query) use ($orgId) {
