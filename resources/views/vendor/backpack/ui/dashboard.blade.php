@@ -179,15 +179,11 @@ $isPlatformAdmin = (bool) ($user?->is_platform_admin ?? false);
                     <strong>{{ $order->order_number }}</strong>
                     <span class="text-muted ms-2">{{ $order->customer?->company_name ?? 'Losse klant op locatie' }}</span>
                     <div class="text-muted small">
-                        {{ $order->order_date?->format('d-m-Y') }} &bull; <span class="text-capitalize">{{ $order->payment_method }}</span>
+                        {{ $order->order_date?->format('d-m-Y') }} &bull; <span class="text-capitalize">{{ $order->payment_method->label() }}</span>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    @if($order->payment_status === 'paid')
-                    <span class="badge bg-success text-white">Betaald</span>
-                    @else
-                    <span class="badge bg-warning text-dark">Openstaand</span>
-                    @endif
+                    <span class="badge {{ $order->payment_status->badgeClass() }}">{{ $order->payment_status->label() }}</span>
                     <strong>&euro; {{ number_format($order->total, 2, ',', '.') }}</strong>
                     <a href="{{ backpack_url('order/' . $order->id . '/edit') }}" class="btn btn-sm btn-outline-primary">Bewerk</a>
                 </div>
@@ -206,16 +202,7 @@ $isPlatformAdmin = (bool) ($user?->is_platform_admin ?? false);
         </div>
         <div class="list-group list-group-flush">
             @forelse($recentQuotes as $quote)
-            @php
-            $statusBadges = [
-            'draft' => ['label' => 'Concept', 'class' => 'bg-secondary text-white'],
-            'sent' => ['label' => 'Verzonden', 'class' => 'bg-info text-white'],
-            'accepted' => ['label' => 'Geaccepteerd', 'class' => 'bg-success text-white'],
-            'converted' => ['label' => 'Omgezet naar order', 'class' => 'bg-primary text-white'],
-            'rejected' => ['label' => 'Afgewezen', 'class' => 'bg-danger text-white'],
-            ];
-            $badge = $statusBadges[$quote->status] ?? ['label' => $quote->status, 'class' => 'bg-secondary text-white'];
-            @endphp
+            <span class="badge {{ $quote->status->badgeClass() }}">{{ $quote->status->label() }}</span>
             <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <strong>{{ $quote->quote_number }}</strong>
