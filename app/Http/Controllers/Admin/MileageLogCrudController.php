@@ -24,6 +24,9 @@ class MileageLogCrudController extends CrudController
         CRUD::setModel(MileageLog::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/mileage-log');
         CRUD::setEntityNameStrings('rit', 'kilometerregistratie');
+        if (backpack_user()->isPlatformAdmin() || !backpack_user()->organisation_id) {
+            CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
+        }
     }
 
     protected function setupListOperation(): void

@@ -114,11 +114,16 @@ class SecurityIsolationTest extends TestCase
         $this->assertDatabaseMissing('orders', ['organisation_id' => $this->orgA->id]);
     }
 
-    public function test_non_super_admin_cannot_access_organisations_or_users_management(): void
+    public function test_non_platform_admin_can_only_edit_own_organisation_and_cannot_manage_users(): void
     {
         $this->actingAs($this->userA, backpack_guard_name());
 
-        $this->get(backpack_url('organisation'))->assertForbidden();
+        // Mag eigen organisatie-instellingen bekijken en bewerken
+        $this->get(backpack_url('organisation'))->assertOk();
+        $this->get(backpack_url("organisation/{$this->orgA->id}/edit"))->assertOk();
+
+        // Mag geen andere organisatie bewerken, geen nieuwe aanmaken en geen gebruikers beheren
+        $this->get(backpack_url("organisation/{$this->orgB->id}/edit"))->assertNotFound();
         $this->get(backpack_url('organisation/create'))->assertForbidden();
         $this->get(backpack_url('user'))->assertForbidden();
         $this->get(backpack_url('user/create'))->assertForbidden();
@@ -131,5 +136,31 @@ class SecurityIsolationTest extends TestCase
         $this->get(backpack_url('order'))->assertRedirect(backpack_url('login'));
         $this->get(backpack_url('reports/btw'))->assertRedirect(backpack_url('login'));
         $this->get(backpack_url('reports/btw/export'))->assertRedirect(backpack_url('login'));
+    }
+
+    public function test_platform_admin_cannot_access_private_tenant_data_or_reports(): void
+    {
+        $platformAdmin = User::create([
+            'name'              => 'Platform Admin',
+            'email'             => 'platform@test.nl',
+            'password'          => bcrypt('password'),
+            'organisation_id'   => null,
+            'is_platform_admin' => true,
+        ]);
+
+        $this->actingAs($platformAdmin, backpack_guard_name());
+
+        // Can manage organisations and users
+        $this->get(backpack_url('organisation'))->assertOk();
+        $this->get(backpack_url('user'))->assertOk();
+
+        // Cannot access private tenant records or financial reports
+        $this->get(backpack_url('quote'))->assertForbidden();
+        $this->get(backpack_url('order'))->assertForbidden();
+        $this->get(backpack_url('customer'))->assertForbidden();
+        $this->get(backpack_url('product'))->assertForbidden();
+        $this->get(backpack_url('mileage-log'))->assertForbidden();
+        $this->get(backpack_url('reports/btw'))->assertForbidden();
+        $this->get(backpack_url('reports/btw/export'))->assertForbidden();
     }
 }

@@ -14,13 +14,17 @@ class ReportController extends Controller
     {
         /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $isPlatformAdmin = $user ? $user->isPlatformAdmin() : false;
 
+        if (!$user || $user->isPlatformAdmin() || !$user->organisation_id) {
+            abort(403, 'Platformbeheerders hebben geen toegang tot privé-boekhoudgegevens van organisaties.');
+        }
+
+        $isPlatformAdmin = false;
         $year = (int) $request->input('year', now()->year);
-        $selectedOrgId = $isPlatformAdmin ? $request->input('organisation_id') : $user?->organisation_id;
+        $selectedOrgId = $user->organisation_id;
 
-        $organisations = $isPlatformAdmin ? Organisation::orderBy('name')->get() : collect();
-        $activeOrg = $selectedOrgId ? Organisation::find($selectedOrgId) : $user?->organisation;
+        $organisations = collect();
+        $activeOrg = Organisation::find($selectedOrgId);
 
         $quarters = [
             1 => ['label' => 'Q1 (Jan - Mrt)', 'months' => [1, 2, 3]],
@@ -29,28 +33,25 @@ class ReportController extends Controller
             4 => ['label' => 'Q4 (Okt - Dec)', 'months' => [10, 11, 12]],
         ];
 
-        $orderQuery = Order::with('items')
+        $paidOrders = Order::with('items')
+            ->where('organisation_id', $selectedOrgId)
             ->where('payment_status', 'paid')
-            ->whereYear('order_date', $year);
+            ->whereYear('order_date', $year)
+            ->get();
 
-        if ($selectedOrgId) {
-            $orderQuery->where('organisation_id', $selectedOrgId);
-        }
-
-        $paidOrders = $orderQuery->get();
         $quarterStats = [];
 
         foreach ($quarters as $qNum => $qInfo) {
-            $qOrders = $paidOrders->filter(fn($o) => in_array((int) $o->order_date->month, $qInfo['months'], true));
+            $qOrders = $paidOrders->filter(fn ($o) => in_array((int) $o->order_date->month, $qInfo['months'], true));
             $items = $qOrders->flatMap->items;
 
-            $base21 = $items->where('btw_percentage', 21)->sum(fn($i) => $i->quantity * $i->unit_price);
+            $base21 = $items->where('btw_percentage', 21)->sum(fn ($i) => $i->quantity * $i->unit_price);
             $btw21  = round($base21 * 0.21, 2);
 
-            $base9  = $items->where('btw_percentage', 9)->sum(fn($i) => $i->quantity * $i->unit_price);
+            $base9  = $items->where('btw_percentage', 9)->sum(fn ($i) => $i->quantity * $i->unit_price);
             $btw9   = round($base9 * 0.09, 2);
 
-            $base0  = $items->where('btw_percentage', 0)->sum(fn($i) => $i->quantity * $i->unit_price);
+            $base0  = $items->where('btw_percentage', 0)->sum(fn ($i) => $i->quantity * $i->unit_price);
 
             $quarterStats[$qNum] = [
                 'label'        => $qInfo['label'],
@@ -89,10 +90,9 @@ class ReportController extends Controller
             })
             ->values();
 
-        $mileageQuery = MileageLog::query()->whereYear('trip_date', $year);
-        if ($selectedOrgId) {
-            $mileageQuery->where('organisation_id', $selectedOrgId);
-        }
+        $mileageQuery = MileageLog::query()
+            ->where('organisation_id', $selectedOrgId)
+            ->whereYear('trip_date', $year);
 
         $totalKm = (clone $mileageQuery)->sum('distance_km');
         $totalMileageDeduction = (clone $mileageQuery)->sum('total_deduction');
@@ -120,21 +120,21 @@ class ReportController extends Controller
     {
         /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $isPlatformAdmin = $user ? $user->isPlatformAdmin() : false;
 
-        $year = (int) $request->input('year', now()->year);
-        $selectedOrgId = $isPlatformAdmin ? $request->input('organisation_id') : $user?->organisation_id;
-
-        $query = Order::with(['customer', 'organisation'])
-            ->where('payment_status', 'paid')
-            ->whereYear('order_date', $year)
-            ->orderBy('order_date');
-
-        if ($selectedOrgId) {
-            $query->where('organisation_id', $selectedOrgId);
+        if (!$user || $user->isPlatformAdmin() || !$user->organisation_id) {
+            abort(403, 'Platformbeheerders hebben geen toegang tot privé-boekhoudgegevens van organisaties.');
         }
 
-        $orders = $query->get();
+        $year = (int) $request->input('year', now()->year);
+        $selectedOrgId = $user->organisation_id;
+
+        $orders = Order::with(['customer', 'organisation'])
+            ->where('organisation_id', $selectedOrgId)
+            ->where('payment_status', 'paid')
+            ->whereYear('order_date', $year)
+            ->orderBy('order_date')
+            ->get();
+
         $filename = "boekhouding-{$year}.csv";
 
         $headers = [
