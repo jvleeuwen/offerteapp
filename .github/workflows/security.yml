@@ -67,7 +67,7 @@ jobs:
           docker run --network="host" -v $(pwd):/zap/wrk/:rw -t zaproxy/zap-stable zap-baseline.py -t http://127.0.0.1:8000 -r zap_report.html || true
 
       - name: Upload OWASP ZAP Pentest Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: owasp-zap-pentest-report
