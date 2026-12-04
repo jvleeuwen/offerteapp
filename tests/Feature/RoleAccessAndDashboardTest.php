@@ -66,16 +66,15 @@ class RoleAccessAndDashboardTest extends TestCase
 
         $this->actingAs($orgAdminA, backpack_guard_name());
 
-        // Mag eigen gebruikersoverzicht openen en gebruiker aanmaken
         $this->get(backpack_url('user'))->assertOk();
         $this->get(backpack_url('user/create'))->assertOk();
 
         $this->post(backpack_url('user'), [
-            'organisation_id'       => $orgB->id, // Spoofing poging moet genegeerd worden
+            'organisation_id'       => $orgB->id,
             'name'                  => 'Nieuwe Collega A',
             'email'                 => 'collega@test.nl',
             'password'              => 'Geheim1234!',
-            'is_platform_admin'     => 1, // Escalatie poging moet genegeerd worden
+            'is_platform_admin'     => 1,
             'is_organisation_admin' => 0,
         ])->assertRedirect();
 
@@ -85,7 +84,6 @@ class RoleAccessAndDashboardTest extends TestCase
             'is_platform_admin' => false,
         ]);
 
-        // Mag gebruiker van Bedrijf B niet bewerken of verwijderen
         $this->get(backpack_url("user/{$userB->id}/edit"))->assertNotFound();
         $this->delete(backpack_url("user/{$userB->id}"))->assertNotFound();
     }
@@ -122,6 +120,28 @@ class RoleAccessAndDashboardTest extends TestCase
         $this->get(backpack_url('order'))->assertRedirect(backpack_url('login'));
         $this->get(backpack_url('reports/btw'))->assertRedirect(backpack_url('login'));
         $this->get(backpack_url('reports/btw/export'))->assertRedirect(backpack_url('login'));
+    }
+
+    public function test_login_is_rate_limited_after_five_failed_attempts(): void
+    {
+        User::create([
+            'name'              => 'Gebruiker A',
+            'email'             => 'brute@test.nl',
+            'password'          => bcrypt('juist-wachtwoord'),
+            'is_platform_admin' => false,
+        ]);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->post(backpack_url('login'), [
+                'email'    => 'brute@test.nl',
+                'password' => 'fout-wachtwoord-' . $i,
+            ])->assertStatus(302);
+        }
+
+        $this->post(backpack_url('login'), [
+            'email'    => 'brute@test.nl',
+            'password' => 'fout-wachtwoord-6',
+        ])->assertStatus(429);
     }
 
     public function test_all_crud_datatables_search_endpoints_and_prefix_uniqueness_work(): void
@@ -172,7 +192,6 @@ class RoleAccessAndDashboardTest extends TestCase
 
         $this->actingAs($orgAdmin, backpack_guard_name());
 
-        // Test alle Backpack DataTables AJAX endpoints met echte records
         $this->post(backpack_url('quote/search'))->assertOk()->assertSee('TST-1-2026-001')->assertSee('Verzonden');
         $this->post(backpack_url('order/search'))->assertOk()->assertSee('TST-1-ORD-001')->assertSee('Tikkie');
         $this->post(backpack_url('customer/search'))->assertOk()->assertSee('Klant X');
@@ -181,11 +200,10 @@ class RoleAccessAndDashboardTest extends TestCase
         $this->post(backpack_url('organisation/search'))->assertOk()->assertSee('Test BV');
         $this->post(backpack_url('user/search'))->assertOk()->assertSee('Org Admin');
 
-        // Test dat koppeltekens (-) toegestaan zijn in prefix, maar dubbele prefixes worden geblokkeerd
         $this->put(backpack_url("organisation/{$org->id}"), [
             'id'     => $org->id,
             'name'   => 'Test BV',
-            'prefix' => 'AND-2', // Al in gebruik bij Andere BV!
+            'prefix' => 'AND-2',
         ])->assertSessionHasErrors(['prefix']);
 
         $this->put(backpack_url("organisation/{$org->id}"), [

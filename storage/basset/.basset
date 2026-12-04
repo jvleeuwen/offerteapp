@@ -389,22 +389,10 @@
         "asset_disk_path": "basset/backpack/crud/fields/color-97d81ba0.js",
         "asset_attributes": []
     },
-    "https://www.gravatar.com/avatar/f3f43bd4aa845d6d468e6afd8fae0932470452428ee4a8989726dad32f4696ee.jpg?s=80&d=blank&r=g": {
-        "asset_name": "https://www.gravatar.com/avatar/f3f43bd4aa845d6d468e6afd8fae0932470452428ee4a8989726dad32f4696ee.jpg?s=80&d=blank&r=g",
-        "asset_path": "https://www.gravatar.com/avatar/f3f43bd4aa845d6d468e6afd8fae0932470452428ee4a8989726dad32f4696ee.jpg?s=80&d=blank&r=g",
-        "asset_disk_path": "basset/www.gravatar.com/avatar/f3f43bd4aa845d6d468e6afd8fae0932470452428ee4a8989726dad32f4696ee.jpg",
-        "asset_attributes": []
-    },
     "https://www.gravatar.com/avatar/363dcaf6128f4bb9226d4a8c7bbbc3dc263e1ae221c8ec95fa7bd8d00198a6e3.jpg?s=80&d=blank&r=g": {
         "asset_name": "https://www.gravatar.com/avatar/363dcaf6128f4bb9226d4a8c7bbbc3dc263e1ae221c8ec95fa7bd8d00198a6e3.jpg?s=80&d=blank&r=g",
         "asset_path": "https://www.gravatar.com/avatar/363dcaf6128f4bb9226d4a8c7bbbc3dc263e1ae221c8ec95fa7bd8d00198a6e3.jpg?s=80&d=blank&r=g",
         "asset_disk_path": "basset/www.gravatar.com/avatar/363dcaf6128f4bb9226d4a8c7bbbc3dc263e1ae221c8ec95fa7bd8d00198a6e3.jpg",
-        "asset_attributes": []
-    },
-    "backpack/crud/buttons/delete-button.js": {
-        "asset_name": "backpack/crud/buttons/delete-button.js",
-        "asset_path": "Z:\\websites\\offerteapp\\backpack/crud/buttons/delete-button.js",
-        "asset_disk_path": "basset/backpack/crud/buttons/delete-button-ddf4da42.js",
         "asset_attributes": []
     },
     "https://www.gravatar.com/avatar/4ce06848eeca6d8fe9424a87fd194487ffe7a65dc558fcb1182f168f08e8daf0.jpg?s=80&d=blank&r=g": {
@@ -417,6 +405,12 @@
         "asset_name": "https://www.gravatar.com/avatar/84d79fb869849e376a4f8afb98f49e5a06e2109a96253cf709d939d79f502ee0.jpg?s=80&d=blank&r=g",
         "asset_path": "https://www.gravatar.com/avatar/84d79fb869849e376a4f8afb98f49e5a06e2109a96253cf709d939d79f502ee0.jpg?s=80&d=blank&r=g",
         "asset_disk_path": "basset/www.gravatar.com/avatar/84d79fb869849e376a4f8afb98f49e5a06e2109a96253cf709d939d79f502ee0.jpg",
+        "asset_attributes": []
+    },
+    "backpack/crud/buttons/delete-button.js": {
+        "asset_name": "backpack/crud/buttons/delete-button.js",
+        "asset_path": "Z:\\websites\\offerteapp\\backpack/crud/buttons/delete-button.js",
+        "asset_disk_path": "basset/backpack/crud/buttons/delete-button-ddf4da42.js",
         "asset_attributes": []
     }
 }

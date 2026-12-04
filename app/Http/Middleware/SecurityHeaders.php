@@ -22,7 +22,10 @@ class SecurityHeaders
             "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://jsdelivr.net; style-src 'self' 'unsafe-inline' https://jsdelivr.net https://bunny.net; font-src 'self' data: https://jsdelivr.net https://bunny.net; img-src 'self' data: blob:;"
         );
 
-        // Verberg PHP-versie header indien aanwezig
+        if (app()->isProduction() || $request->isSecure()) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+
         if (function_exists('header_remove')) {
             @header_remove('X-Powered-By');
         }
