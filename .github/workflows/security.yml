@@ -60,15 +60,14 @@ jobs:
       - name: Run Financial Logic & Unit Tests
         run: php artisan test
 
-      - name: Start Laravel Server & Run OWASP ZAP Pentest
+      - name: Start Laravel Server in Background
         run: |
-          php artisan serve --host=127.0.0.1 --port=8000 &
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > laravel.log 2>&1 &
           sleep 5
-          docker run --network="host" -v $(pwd):/zap/wrk/:rw -t zaproxy/zap-stable zap-baseline.py -t http://127.0.0.1:8000 -r zap_report.html || true
 
-      - name: Upload OWASP ZAP Pentest Report
-        uses: actions/upload-artifact@v4
-        if: always()
+      - name: Run OWASP ZAP Pentest
+        uses: zaproxy/action-baseline@v0.12.0
         with:
-          name: owasp-zap-pentest-report
-          path: zap_report.html
+          target: 'http://127.0.0.1:8000'
+          allow_issue_writing: false
+          artifact_name: 'owasp-zap-pentest-report'
