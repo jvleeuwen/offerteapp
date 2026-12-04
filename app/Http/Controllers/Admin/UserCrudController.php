@@ -6,11 +6,6 @@ use App\Http\Requests\UserRequest;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 
-/**
- * Class UserCrudController
- * @package App\Http\Controllers\Admin
- * @property-read \Backpack\CRUD\app\Library\CrudPanel\CrudPanel $crud
- */
 class UserCrudController extends CrudController
 {
     use \Backpack\CRUD\app\Http\Controllers\Operations\ListOperation;
@@ -19,71 +14,42 @@ class UserCrudController extends CrudController
     use \Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\ShowOperation;
 
-    /**
-     * Configure the CrudPanel object. Apply settings to all operations.
-     * 
-     * @return void
-     */
-    public function setup()
+    public function setup(): void
     {
         CRUD::setModel(\App\Models\User::class);
         CRUD::setRoute(config('backpack.base.route_prefix') . '/user');
-        CRUD::setEntityNameStrings('user', 'users');
-        if (!backpack_user()->is_super_admin) {
+        CRUD::setEntityNameStrings('gebruiker', 'gebruikers');
+
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        if (!$user || !$user->isPlatformAdmin()) {
             CRUD::denyAccess(['list', 'create', 'update', 'delete', 'show']);
         }
     }
 
-    /**
-     * Define what happens when the List operation is loaded.
-     * 
-     * @see  https://backpackforlaravel.com/docs/crud-operation-list-entries
-     * @return void
-     */
-    protected function setupListOperation()
+    protected function setupListOperation(): void
     {
-        CRUD::setFromDb(); // set columns from db columns.
-
-        /**
-         * Columns can be defined using the fluent syntax:
-         * - CRUD::column('price')->type('number');
-         */
+        CRUD::setFromDb();
     }
 
-    /**
-     * Define what happens when the Create operation is loaded.
-     * 
-     * @see https://backpackforlaravel.com/docs/crud-operation-create
-     * @return void
-     */
-    protected function setupCreateOperation()
+    protected function setupCreateOperation(): void
     {
         CRUD::setValidation(UserRequest::class);
+
         CRUD::field('organisation_id')
-            ->label('Organisation')
+            ->label('Organisatie')
             ->type('select')
             ->entity('organisation')
             ->model(\App\Models\Organisation::class)
             ->attribute('name');
-        CRUD::field('name');
-        CRUD::field('email')->type('email');
-        CRUD::field('password')->type('password');
-        CRUD::field('is_super_admin')->type('checkbox');
-
-
-        /**
-         * Fields can be defined using the fluent syntax:
-         * - CRUD::field('price')->type('number');
-         */
+        CRUD::field('name')->label('Naam');
+        CRUD::field('email')->label('E-mail')->type('email');
+        CRUD::field('password')->label('Wachtwoord')->type('password');
+        CRUD::field('is_platform_admin')->label('Platformbeheerder')->type('checkbox');
     }
 
-    /**
-     * Define what happens when the Update operation is loaded.
-     * 
-     * @see https://backpackforlaravel.com/docs/crud-operation-update
-     * @return void
-     */
-    protected function setupUpdateOperation()
+    protected function setupUpdateOperation(): void
     {
         $this->setupCreateOperation();
     }

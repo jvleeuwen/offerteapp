@@ -25,7 +25,10 @@ class ProductCrudController extends CrudController
 
     protected function setupListOperation(): void
     {
-        if (backpack_user()->is_super_admin) {
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        if ($user?->isPlatformAdmin()) {
             CRUD::column('organisation_id')
                 ->label('Organisatie')
                 ->type('select')
@@ -50,7 +53,10 @@ class ProductCrudController extends CrudController
     {
         CRUD::setValidation(ProductRequest::class);
 
-        if (backpack_user()->is_super_admin) {
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        if ($user?->isPlatformAdmin()) {
             CRUD::field('organisation_id')
                 ->label('Organisatie')
                 ->type('select')

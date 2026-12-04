@@ -37,7 +37,7 @@ class SecurityIsolationTest extends TestCase
             'email'           => 'usera@test.nl',
             'password'        => bcrypt('password'),
             'organisation_id' => $this->orgA->id,
-            'is_super_admin'  => false,
+            'is_platform_admin'  => false,
         ]);
 
         $this->customerB = Customer::create([

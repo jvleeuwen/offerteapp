@@ -14,12 +14,12 @@ class ReportController extends Controller
     {
         /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $isSuperAdmin = $user ? (bool) $user->is_super_admin : false;
+        $isPlatformAdmin = $user ? $user->isPlatformAdmin() : false;
 
         $year = (int) $request->input('year', now()->year);
-        $selectedOrgId = $isSuperAdmin ? $request->input('organisation_id') : $user?->organisation_id;
+        $selectedOrgId = $isPlatformAdmin ? $request->input('organisation_id') : $user?->organisation_id;
 
-        $organisations = $isSuperAdmin ? Organisation::orderBy('name')->get() : collect();
+        $organisations = $isPlatformAdmin ? Organisation::orderBy('name')->get() : collect();
         $activeOrg = $selectedOrgId ? Organisation::find($selectedOrgId) : $user?->organisation;
 
         $quarters = [
@@ -103,7 +103,7 @@ class ReportController extends Controller
         return view('admin.reports.btw', compact(
             'year',
             'availableYears',
-            'isSuperAdmin',
+            'isPlatformAdmin',
             'organisations',
             'selectedOrgId',
             'activeOrg',
@@ -120,10 +120,10 @@ class ReportController extends Controller
     {
         /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $isSuperAdmin = $user ? (bool) $user->is_super_admin : false;
+        $isPlatformAdmin = $user ? $user->isPlatformAdmin() : false;
 
         $year = (int) $request->input('year', now()->year);
-        $selectedOrgId = $isSuperAdmin ? $request->input('organisation_id') : $user?->organisation_id;
+        $selectedOrgId = $isPlatformAdmin ? $request->input('organisation_id') : $user?->organisation_id;
 
         $query = Order::with(['customer', 'organisation'])
             ->where('payment_status', 'paid')

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->foreignId('organisation_id')->nullable()->after('id')->constrained()->nullOnDelete();
-            $table->boolean('is_super_admin')->default(false)->after('password');
+            $table->boolean('is_platform_admin')->default(false)->after('password');
         });
     }
 

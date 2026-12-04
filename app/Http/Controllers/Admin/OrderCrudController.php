@@ -32,7 +32,10 @@ class OrderCrudController extends CrudController
 
     protected function setupListOperation(): void
     {
-        if (backpack_user()->is_super_admin) {
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        if ($user?->isPlatformAdmin()) {
             CRUD::column('organisation_id')
                 ->label('Organisatie')
                 ->type('select')
@@ -66,7 +69,10 @@ class OrderCrudController extends CrudController
     {
         CRUD::setValidation(OrderRequest::class);
 
-        if (backpack_user()->is_super_admin) {
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        if ($user?->isPlatformAdmin()) {
             CRUD::field('organisation_id')
                 ->label('Organisatie')
                 ->type('select')
@@ -133,9 +139,12 @@ class OrderCrudController extends CrudController
 
     public function store()
     {
-        $orgId = backpack_user()->is_super_admin
-            ? (request()->input('organisation_id') ?? backpack_user()->organisation_id)
-            : backpack_user()->organisation_id;
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        $orgId = ($user && $user->isPlatformAdmin())
+            ? (request()->input('organisation_id') ?? $user->organisation_id)
+            : $user?->organisation_id;
 
         request()->merge([
             'order_number' => Order::generateOrderNumber((int) $orgId),

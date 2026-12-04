@@ -2,7 +2,7 @@
 $quote = $crud->getCurrentEntry();
 $items = old('items', $quote ? $quote->items->toArray() : [['product_id' => '', 'description' => '', 'quantity' => 1, 'unit_price' => '0.00', 'btw_percentage' => 21]]);
 $products = \App\Models\Product::all();
-$isSuperAdmin = backpack_user()?->is_super_admin ?? false;
+$isPlatformAdmin = backpack_user()?->is_platform_admin ?? false;
 
 $orgsData = \App\Models\Organisation::all()->mapWithKeys(fn($org) => [
     $org->id => [
@@ -19,7 +19,7 @@ $initialBtwExempt = $initialOrgId && isset($orgsData[$initialOrgId]) ? $orgsData
 
 $jsConfig = [
 'rowIndex' => count($items),
-'isSuperAdmin' => $isSuperAdmin,
+'isPlatformAdmin' => $isPlatformAdmin,
 'orgsData' => $orgsData,
 'initialBtwExempt' => $initialBtwExempt,
 ];
@@ -218,7 +218,7 @@ $jsConfig = [
             recalculateTotals();
         });
 
-    if (config.isSuperAdmin) {
+    if (config.isPlatformAdmin) {
         const orgSelect = document.querySelector('select[name="organisation_id"]');
         const quoteInput = document.querySelector('input[name="quote_number"]');
         const orderInput = document.querySelector('input[name="order_number"]');
