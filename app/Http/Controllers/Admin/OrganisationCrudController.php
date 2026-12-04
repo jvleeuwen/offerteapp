@@ -27,7 +27,6 @@ class OrganisationCrudController extends CrudController
         $user = backpack_user();
 
         if (!$user->isPlatformAdmin()) {
-            // Tenant users can only view/edit their own organisation settings
             CRUD::denyAccess(['create', 'delete']);
             $this->crud->addClause('where', 'id', $user->organisation_id);
         }
@@ -46,7 +45,6 @@ class OrganisationCrudController extends CrudController
                 ->label('Logo')
                 ->type('image')
                 ->disk('public')
-                ->prefix('storage/')
                 ->height('40px')
                 ->width('40px');
         }
@@ -57,7 +55,6 @@ class OrganisationCrudController extends CrudController
         CRUD::setValidation(OrganisationRequest::class);
 
         if (backpack_user()->isPlatformAdmin()) {
-            // Platform Admin: only basic tenant provisioning fields
             CRUD::field('name')->label('Bedrijfsnaam');
             CRUD::field('prefix')->label('Offerte prefix (bijv. MBM)')->attributes(['maxlength' => 10]);
             CRUD::field('kvk_number')->label('KvK-nummer');
@@ -69,7 +66,6 @@ class OrganisationCrudController extends CrudController
             return;
         }
 
-        // Tenant User: full self-service organisation configuration
         CRUD::field('name')->label('Bedrijfsnaam');
         CRUD::field('prefix')->label('Offerte prefix (bijv. MBM)')->attributes(['maxlength' => 10]);
         CRUD::field('kvk_number')->label('KvK-nummer');

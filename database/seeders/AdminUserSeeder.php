@@ -19,11 +19,12 @@ class AdminUserSeeder extends Seeder
         User::firstOrCreate(
             ['email' => 'admin@test.nl'],
             [
-                'organisation_id'   => $orgs->get(0)?->id,
-                'name'              => 'Hoofdbeheerder',
-                'password'          => Hash::make('admin123'),
-                'is_platform_admin' => true,
-                'email_verified_at' => now(),
+                'organisation_id'       => null,
+                'name'                  => 'Hoofdbeheerder',
+                'password'              => Hash::make('admin123'),
+                'is_platform_admin'     => true,
+                'is_organisation_admin' => false,
+                'email_verified_at'     => now(),
             ]
         );
 
@@ -31,11 +32,12 @@ class AdminUserSeeder extends Seeder
             User::firstOrCreate(
                 ['email' => 'gebruiker1@test.nl'],
                 [
-                    'organisation_id'   => $orgs->get(1)->id,
-                    'name'              => 'Jan de Vries',
-                    'password'          => Hash::make('gebruiker123'),
-                    'is_platform_admin' => false,
-                    'email_verified_at' => now(),
+                    'organisation_id'       => $orgs->get(1)->id,
+                    'name'                  => 'Jan de Vries',
+                    'password'              => Hash::make('gebruiker123'),
+                    'is_platform_admin'     => false,
+                    'is_organisation_admin' => true,
+                    'email_verified_at'     => now(),
                 ]
             );
         }
@@ -44,11 +46,12 @@ class AdminUserSeeder extends Seeder
             User::firstOrCreate(
                 ['email' => 'gebruiker2@test.nl'],
                 [
-                    'organisation_id'   => $orgs->get(2)->id,
-                    'name'              => 'Lisa Bakker',
-                    'password'          => Hash::make('gebruiker123'),
-                    'is_platform_admin' => false,
-                    'email_verified_at' => now(),
+                    'organisation_id'       => $orgs->get(2)->id,
+                    'name'                  => 'Lisa Bakker',
+                    'password'              => Hash::make('gebruiker123'),
+                    'is_platform_admin'     => false,
+                    'is_organisation_admin' => false,
+                    'email_verified_at'     => now(),
                 ]
             );
         }

@@ -20,6 +20,9 @@
 
     <x-backpack::menu-separator title="Instellingen" />
     <x-backpack::menu-item title="Mijn Organisatie" icon="la la-cog" :link="backpack_url('organisation')" />
+    @if($user?->isOrganisationAdmin())
+        <x-backpack::menu-item title="Gebruikers" icon="la la-users-cog" :link="backpack_url('user')" />
+    @endif
 @endif
 
 @if($userOrg)
