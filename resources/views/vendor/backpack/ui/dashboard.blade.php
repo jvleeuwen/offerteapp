@@ -1,20 +1,10 @@
 @extends(backpack_view('blank'))
 
-@php
-$user = backpack_user();
-$isPlatformAdmin = (bool) ($user?->is_platform_admin ?? false);
-@endphp
-
 @section('content')
 <div class="container-fluid">
 
     @if($isPlatformAdmin)
-    @php
-    $organisationsCount = \App\Models\Organisation::count();
-    $usersCount = \App\Models\User::count();
-    $recentOrganisations = \App\Models\Organisation::latest()->take(6)->get();
-    @endphp
-
+    
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
             <h2 class="mb-0">Platformbeheer Dashboard</h2>
@@ -79,36 +69,6 @@ $isPlatformAdmin = (bool) ($user?->is_platform_admin ?? false);
         </div>
     </div>
     @else
-    @php
-    $activeOrg = $user?->organisation;
-    $accentColor = $activeOrg?->primary_color ?? '#1e293b';
-
-    $openQuotesCount = \App\Models\Quote::whereIn('status', ['draft', 'sent'])->count();
-    $openQuotesValue = \App\Models\Quote::whereIn('status', ['draft', 'sent'])->sum('total');
-
-    $openOrdersCount = \App\Models\Order::where('payment_status', 'open')->count();
-    $openOrdersValue = \App\Models\Order::where('payment_status', 'open')->sum('total');
-
-    $paidOrdersRevenue = \App\Models\Order::where('payment_status', 'paid')->sum('total');
-    $unconvertedAcceptedRevenue = \App\Models\Quote::where('status', 'accepted')->sum('total');
-    $totalRevenue = $paidOrdersRevenue + $unconvertedAcceptedRevenue;
-
-    $paidOrdersThisMonth = \App\Models\Order::where('payment_status', 'paid')
-    ->whereYear('order_date', now()->year)
-    ->whereMonth('order_date', now()->month)
-    ->sum('total');
-
-    $acceptedQuotesThisMonth = \App\Models\Quote::where('status', 'accepted')
-    ->whereYear('accepted_at', now()->year)
-    ->whereMonth('accepted_at', now()->month)
-    ->sum('total');
-
-    $revenueThisMonth = $paidOrdersThisMonth + $acceptedQuotesThisMonth;
-
-    $recentOrders = \App\Models\Order::with('customer')->latest()->take(6)->get();
-    $recentQuotes = \App\Models\Quote::with('customer')->latest()->take(6)->get();
-    @endphp
-
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
             <h2 class="mb-0">Dashboard {{ $activeOrg ? '— ' . $activeOrg->name : '' }}</h2>
