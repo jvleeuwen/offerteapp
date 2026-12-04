@@ -3,61 +3,42 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class OrganisationRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
-    public function authorize()
+    public function authorize(): bool
     {
-        // only allow updates if the user is logged in
         return backpack_auth()->check();
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
     public function rules(): array
     {
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+        $orgId = $this->route('id') ?? (!$user?->isPlatformAdmin() ? $user?->organisation_id : null);
+
         return [
-            'name' => 'required|string|max:255',
-            'prefix' => 'nullable|alpha_num|max:10',
+            'name'   => 'required|string|max:255',
+            'prefix' => [
+                'nullable',
+                'string',
+                'max:10',
+                'regex:/^[A-Za-z0-9\-]+$/',
+                Rule::unique('organisations', 'prefix')->ignore($orgId),
+            ],
             'email' => 'nullable|email|max:255',
-            'logo' => request()->hasFile('logo')
+            'logo'  => request()->hasFile('logo')
                 ? 'file|mimes:jpg,jpeg,png,gif,webp,svg|max:10240'
                 : 'nullable',
         ];
     }
 
-
-
-
-    /**
-     * Get the validation attributes that apply to the request.
-     *
-     * @return array
-     */
-    public function attributes()
+    public function messages(): array
     {
         return [
-            //
-        ];
-    }
-
-    /**
-     * Get the validation messages that apply to the request.
-     *
-     * @return array
-     */
-    public function messages()
-    {
-        return [
-            //
+            'prefix.regex'  => 'De prefix mag alleen letters, cijfers en koppeltekens (-) bevatten.',
+            'prefix.unique' => 'Deze offerte-prefix is al in gebruik door een andere organisatie.',
         ];
     }
 }

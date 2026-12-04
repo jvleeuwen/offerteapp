@@ -40,7 +40,10 @@ class QuoteCrudController extends CrudController
         CRUD::column('customer_id')->type('select')->entity('customer')->attribute('company_name')->model(Customer::class)->label('Klant');
         CRUD::column('quote_date')->type('date')->label('Datum');
         CRUD::column('valid_until')->type('date')->label('Geldig tot');
-        CRUD::column('status')->type('select_from_array')->options(QuoteStatus::options());
+        CRUD::column('status')
+            ->label('Status')
+            ->type('closure')
+            ->function(fn ($entry) => $entry->status->label());
         CRUD::column('total')->type('number')->prefix('€ ')->decimals(2)->label('Totaal (incl. BTW)');
 
         CRUD::addButtonFromView('line', 'download_pdf', 'download_pdf', 'beginning');

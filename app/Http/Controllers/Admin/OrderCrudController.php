@@ -44,8 +44,14 @@ class OrderCrudController extends CrudController
             ->attribute('company_name')
             ->model(Customer::class);
         CRUD::column('order_date')->type('date')->label('Datum');
-        CRUD::column('payment_method')->type('select_from_array')->label('Betaalwijze')->options(PaymentMethod::options());
-        CRUD::column('payment_status')->type('select_from_array')->label('Status')->options(PaymentStatus::options());
+        CRUD::column('payment_method')
+            ->label('Betaalwijze')
+            ->type('closure')
+            ->function(fn ($entry) => $entry->payment_method->label());
+        CRUD::column('payment_status')
+            ->label('Status')
+            ->type('closure')
+            ->function(fn ($entry) => $entry->payment_status->label());
         CRUD::column('total')->type('number')->prefix('€ ')->decimals(2)->label('Totaal');
     }
 

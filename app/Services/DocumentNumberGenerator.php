@@ -26,9 +26,11 @@ class DocumentNumberGenerator
         $orgId = $organisationId ?? backpack_user()?->organisation_id;
         $org = $orgId ? Organisation::find($orgId) : null;
 
-        $prefix = $org?->prefix
-            ? strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $org->prefix))
-            : ($org ? strtoupper(substr((string) preg_replace('/[^A-Za-z0-9]/', '', $org->name), 0, 3)) : $fallbackPrefix);
+        $rawPrefix = $org?->prefix
+            ? preg_replace('/[^A-Za-z0-9\-]/', '', $org->prefix)
+            : ($org ? substr((string) preg_replace('/[^A-Za-z0-9]/', '', $org->name), 0, 3) : $fallbackPrefix);
+
+        $prefix = strtoupper(trim((string) $rawPrefix, '-')) ?: $fallbackPrefix;
 
         $year = date('Y');
         $datePart = date('Ymd');
