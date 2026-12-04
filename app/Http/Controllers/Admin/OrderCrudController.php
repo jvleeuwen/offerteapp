@@ -12,8 +12,12 @@ use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 class OrderCrudController extends CrudController
 {
     use \Backpack\CRUD\app\Http\Controllers\Operations\ListOperation;
-    use \Backpack\CRUD\app\Http\Controllers\Operations\CreateOperation { store as traitStore; }
-    use \Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation { update as traitUpdate; }
+    use \Backpack\CRUD\app\Http\Controllers\Operations\CreateOperation {
+        store as traitStore;
+    }
+    use \Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation {
+        update as traitUpdate;
+    }
     use \Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
     use \Backpack\CRUD\app\Http\Controllers\Operations\ShowOperation;
 
@@ -111,6 +115,9 @@ class OrderCrudController extends CrudController
             ->type('quote_items');
 
         CRUD::field('notes')->label('Opmerkingen')->type('textarea');
+        CRUD::field('mileage')
+            ->label('Kilometerregistratie')
+            ->type('order_mileage');
     }
 
     protected function setupUpdateOperation(): void
@@ -131,6 +138,7 @@ class OrderCrudController extends CrudController
 
         $response = $this->traitStore();
         $this->syncOrderItems($this->crud->entry);
+        $this->syncAutomaticMileage($this->crud->entry);
         return $response;
     }
 
@@ -138,6 +146,7 @@ class OrderCrudController extends CrudController
     {
         $response = $this->traitUpdate();
         $this->syncOrderItems($this->crud->entry);
+        $this->syncOrderMileage($this->crud->entry);
         return $response;
     }
 
@@ -161,4 +170,78 @@ class OrderCrudController extends CrudController
 
         $order->recalculateTotals();
     }
+
+    protected function syncAutomaticMileage(Order $order): void
+    {
+        $org = $order->organisation;
+        $customer = $order->customer;
+
+        if (!$org || !$org->auto_calculate_mileage || !$customer) {
+            return;
+        }
+
+        // Voorkom dubbele automatische rit als die al bestaat voor deze order
+        if (\App\Models\MileageLog::where('order_id', $order->id)->exists()) {
+            return;
+        }
+
+        $fromAddress = $org->full_address;
+        $toAddress = trim(implode(', ', array_filter([
+            $customer->address,
+            trim($customer->postal_code . ' ' . $customer->city),
+        ])));
+
+        if (!$fromAddress || !$toAddress) {
+            return;
+        }
+
+        $km = \App\Services\DistanceCalculator::calculateKm($fromAddress, $toAddress, true) ?? 0;
+
+        \App\Models\MileageLog::create([
+            'organisation_id' => $org->id,
+            'order_id'        => $order->id,
+            'customer_id'     => $customer->id,
+            'trip_date'       => $order->order_date ?? now()->toDateString(),
+            'from_address'    => $fromAddress,
+            'to_address'      => $toAddress,
+            'is_round_trip'   => true,
+            'distance_km'     => $km,
+            'rate_per_km'     => $org->mileage_rate ?? 0.23,
+            'notes'           => 'Automatisch berekend bij order ' . $order->order_number,
+        ]);
+    }
+
+    protected function syncOrderMileage(Order $order): void
+{
+    if (!request()->boolean('mileage_enabled')) {
+        $order->mileageLog()?->delete();
+        return;
+    }
+
+    $fromAddress = (string) request()->input('mileage_from_address');
+    $toAddress = (string) request()->input('mileage_to_address');
+    $isRoundTrip = request()->boolean('mileage_round_trip', true);
+    $km = request()->input('mileage_distance_km');
+    $rate = (float) request()->input('mileage_rate_per_km', $order->organisation?->mileage_rate ?? 0.23);
+
+    if (($km === null || $km === '') && $fromAddress && $toAddress) {
+        $km = \App\Services\DistanceCalculator::calculateKm($fromAddress, $toAddress, $isRoundTrip) ?? 0;
+    }
+
+    \App\Models\MileageLog::updateOrCreate(
+        ['order_id' => $order->id],
+        [
+            'organisation_id' => $order->organisation_id,
+            'customer_id'     => $order->customer_id,
+            'trip_date'       => $order->order_date ?? now()->toDateString(),
+            'from_address'    => $fromAddress,
+            'to_address'      => $toAddress,
+            'is_round_trip'   => $isRoundTrip,
+            'distance_km'     => (float) ($km ?? 0),
+            'rate_per_km'     => $rate,
+            'notes'           => 'Rit bij order ' . $order->order_number,
+        ]
+    );
+}
+
 }

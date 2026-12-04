@@ -192,7 +192,7 @@ class QuoteCrudController extends CrudController
 
         $order->recalculateTotals();
         $quote->update(['status' => 'converted']);
-
+        $this->syncAutomaticMileage($this->crud->entry);
         \Alert::success('Offerte omgezet naar order ' . $order->order_number)->flash();
         return redirect(backpack_url('order/' . $order->id . '/edit'));
     }

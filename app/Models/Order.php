@@ -13,9 +13,18 @@ class Order extends Model
     use CrudTrait, BelongsToOrganisation;
 
     protected $fillable = [
-        'organisation_id', 'customer_id', 'quote_id', 'user_id', 'order_number',
-        'order_date', 'payment_method', 'payment_status',
-        'subtotal', 'btw_total', 'total', 'notes',
+        'organisation_id',
+        'customer_id',
+        'quote_id',
+        'user_id',
+        'order_number',
+        'order_date',
+        'payment_method',
+        'payment_status',
+        'subtotal',
+        'btw_total',
+        'total',
+        'notes',
     ];
 
     protected $casts = [
@@ -57,8 +66,8 @@ class Order extends Model
     {
         $items = $this->items()->get();
 
-        $subtotal = $items->sum(fn ($item) => $item->quantity * $item->unit_price);
-        $btwTotal = $items->sum(fn ($item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
+        $subtotal = $items->sum(fn($item) => $item->quantity * $item->unit_price);
+        $btwTotal = $items->sum(fn($item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
 
         $this->updateQuietly([
             'subtotal' => round($subtotal, 2),
@@ -85,5 +94,10 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function mileageLog(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(MileageLog::class);
     }
 }

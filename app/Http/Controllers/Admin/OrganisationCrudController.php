@@ -87,6 +87,15 @@ class OrganisationCrudController extends CrudController
         CRUD::field('quote_footer')
             ->label('Standaard voettekst op offertes (bijv. IBAN, betalingsvoorwaarden)')
             ->type('textarea');
+        CRUD::field('auto_calculate_mileage')
+            ->label('Automatisch kilometerregistratie (heen & terug) aanmaken bij elke order')
+            ->type('checkbox');
+
+        CRUD::field('mileage_rate')
+            ->label('Kilometervergoeding per km (€)')
+            ->type('number')
+            ->default(0.23)
+            ->attributes(['step' => '0.001']);
     }
 
     protected function setupUpdateOperation(): void

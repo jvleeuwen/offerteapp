@@ -24,7 +24,11 @@ Route::group([
     Route::get('quote/{id}/pdf', 'QuoteCrudController@downloadPdf')->name('quote.pdf');
     Route::crud('order', 'OrderCrudController');
     Route::get('quote/{id}/convert-to-order', 'QuoteCrudController@convertToOrder')->name('quote.convert');
-
+    Route::crud('mileage-log', 'MileageLogCrudController');
+    Route::post('mileage-log/calculate-distance', 'MileageLogCrudController@calculateDistance')->name('mileage.calculate');
+    Route::get('reports/btw', 'ReportController@index')->name('reports.btw');
+    Route::get('reports/btw/export', 'ReportController@exportCsv')->name('reports.btw.export');
+    Route::post('mileage-log/calculate-distance', 'MileageLogCrudController@calculateDistance')->name('mileage.calculate');
 }); // this should be the absolute last line of this file
 
 /**

@@ -12,9 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('organisations', function (Blueprint $table) {
-            //
+            $table->boolean('auto_calculate_mileage')->default(false)->after('btw_exempt');
+            $table->decimal('mileage_rate', 6, 3)->default(0.230)->after('auto_calculate_mileage');
         });
     }
+
 
     /**
      * Reverse the migrations.

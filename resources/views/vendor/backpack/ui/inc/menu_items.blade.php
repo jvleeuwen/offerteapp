@@ -30,11 +30,12 @@
     </style>
     @endpush
 
-    @if($userOrg->logo)
+    <!-- @if($userOrg->logo)
         <li class="nav-item d-flex align-items-center me-3">
             <img src="{{ Storage::disk('public')->url($userOrg->logo) }}" alt="{{ $userOrg->name }}" style="max-height: 34px; border-radius: 4px;">
         </li>
-    @endif
+    @endif -->
 @endif
 
-<x-backpack::menu-item title="Orders" icon="la la-question" :link="backpack_url('order')" />
+<x-backpack::menu-item title="Mileage logs" icon="la la-question" :link="backpack_url('mileage-log')" />
+<x-backpack::menu-item title="Boekhouding & BTW" icon="la la-chart-bar" :link="backpack_url('reports/btw')" />

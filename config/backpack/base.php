@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // Project name - shown in the window title
+    'project_name' => 'Offerte & Order Portaal',
+    // Application name - shown in the top-left menu bar
+    'project_logo' => '<b>Offerte &amp; Order</b> Portaal',
 
     /*
     |--------------------------------------------------------------------------
