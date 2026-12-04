@@ -89,12 +89,12 @@ jobs:
           echo "ZAP_COOKIE=${COOKIE_HEADER}" >> $GITHUB_ENV
 
       - name: Run Authenticated OWASP ZAP Pentest
-        uses: zaproxy/action-baseline@v0.12.0
+        uses: zaproxy/action-baseline@v0.14.0
         continue-on-error: true
         with:
           target: 'http://localhost:8000/portal/dashboard'
           allow_issue_writing: false
-          create_artifact: false
+          artifact_name: 'owasp-zap-pentest-report'
           cmd_options: >
             -z "-config replacer.full_list(0).description=auth_session
                 -config replacer.full_list(0).enabled=true
@@ -104,10 +104,5 @@ jobs:
                 -config replacer.full_list(0).replacement='${{ env.ZAP_COOKIE }}'
                 -config spider.postform=false"
 
-      - name: Upload OWASP ZAP Pentest Report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: owasp-zap-pentest-report
-          path: report_html.html
+
 
