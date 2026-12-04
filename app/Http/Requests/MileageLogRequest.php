@@ -3,59 +3,45 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class MileageLogRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
-    public function authorize()
+    public function authorize(): bool
     {
-        // only allow updates if the user is logged in
         return backpack_auth()->check();
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
     public function rules(): array
     {
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+        $orgId = $user?->organisation_id;
+
         return [
+            'customer_id' => [
+                'nullable',
+                Rule::exists('customers', 'id')->where(function ($query) use ($orgId) {
+                    if ($orgId) {
+                        $query->where('organisation_id', $orgId);
+                    }
+                }),
+            ],
+            'order_id' => [
+                'nullable',
+                Rule::exists('orders', 'id')->where(function ($query) use ($orgId) {
+                    if ($orgId) {
+                        $query->where('organisation_id', $orgId);
+                    }
+                }),
+            ],
             'trip_date'     => 'required|date',
             'from_address'  => 'required|string|max:255',
             'to_address'    => 'required|string|max:255',
             'distance_km'   => 'required|numeric|min:0',
             'rate_per_km'   => 'required|numeric|min:0',
             'is_round_trip' => 'boolean',
-        ];
-    }
-
-
-    /**
-     * Get the validation attributes that apply to the request.
-     *
-     * @return array
-     */
-    public function attributes()
-    {
-        return [
-            //
-        ];
-    }
-
-    /**
-     * Get the validation messages that apply to the request.
-     *
-     * @return array
-     */
-    public function messages()
-    {
-        return [
-            //
+            'notes'         => 'nullable|string|max:255',
         ];
     }
 }

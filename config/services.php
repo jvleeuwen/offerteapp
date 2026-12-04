@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'osrm' => [
+        'base_url' => env('OSRM_BASE_URL', 'https://project-osrm.org'),
+    ],
+
+    'pdok' => [
+        'geocoder_url' => env('PDOK_GEOCODER_URL', 'https://pdok.nl'),
+    ],
+
+
 ];

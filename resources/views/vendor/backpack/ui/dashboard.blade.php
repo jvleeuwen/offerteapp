@@ -227,9 +227,6 @@ $isPlatformAdmin = (bool) ($user?->is_platform_admin ?? false);
                     <strong>&euro; {{ number_format($quote->total, 2, ',', '.') }}</strong>
                     <div class="btn-group btn-group-sm">
                         <a href="{{ backpack_url('quote/' . $quote->id . '/pdf') }}" target="_blank" class="btn btn-outline-secondary">PDF</a>
-                        @if($quote->public_token)
-                        <a href="{{ route('quotes.public.show', $quote->public_token) }}" target="_blank" class="btn btn-outline-secondary">Link</a>
-                        @endif
                         <a href="{{ backpack_url('quote/' . $quote->id . '/edit') }}" class="btn btn-outline-primary">Bewerk</a>
                     </div>
                 </div>
