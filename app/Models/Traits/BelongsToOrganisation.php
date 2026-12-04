@@ -6,6 +6,10 @@ use App\Models\Organisation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $organisation_id
+ * @property-read Organisation|null $organisation
+ */
 trait BelongsToOrganisation
 {
     protected static function bootBelongsToOrganisation(): void
@@ -31,6 +35,9 @@ trait BelongsToOrganisation
         });
     }
 
+    /**
+     * @return BelongsTo<Organisation, $this>
+     */
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);

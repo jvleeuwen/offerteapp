@@ -12,8 +12,10 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
+        /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $isSuperAdmin = (bool) ($user?->is_super_admin ?? false);
+        $isSuperAdmin = $user ? (bool) $user->is_super_admin : false;
+
         $year = (int) $request->input('year', now()->year);
         $selectedOrgId = $isSuperAdmin ? $request->input('organisation_id') : $user?->organisation_id;
 
@@ -39,16 +41,16 @@ class ReportController extends Controller
         $quarterStats = [];
 
         foreach ($quarters as $qNum => $qInfo) {
-            $qOrders = $paidOrders->filter(fn ($o) => in_array((int) $o->order_date->month, $qInfo['months'], true));
+            $qOrders = $paidOrders->filter(fn($o) => in_array((int) $o->order_date->month, $qInfo['months'], true));
             $items = $qOrders->flatMap->items;
 
-            $base21 = $items->where('btw_percentage', 21)->sum(fn ($i) => $i->quantity * $i->unit_price);
+            $base21 = $items->where('btw_percentage', 21)->sum(fn($i) => $i->quantity * $i->unit_price);
             $btw21  = round($base21 * 0.21, 2);
 
-            $base9  = $items->where('btw_percentage', 9)->sum(fn ($i) => $i->quantity * $i->unit_price);
+            $base9  = $items->where('btw_percentage', 9)->sum(fn($i) => $i->quantity * $i->unit_price);
             $btw9   = round($base9 * 0.09, 2);
 
-            $base0  = $items->where('btw_percentage', 0)->sum(fn ($i) => $i->quantity * $i->unit_price);
+            $base0  = $items->where('btw_percentage', 0)->sum(fn($i) => $i->quantity * $i->unit_price);
 
             $quarterStats[$qNum] = [
                 'label'        => $qInfo['label'],
@@ -116,8 +118,10 @@ class ReportController extends Controller
 
     public function exportCsv(Request $request)
     {
+        /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $isSuperAdmin = (bool) ($user?->is_super_admin ?? false);
+        $isSuperAdmin = $user ? (bool) $user->is_super_admin : false;
+
         $year = (int) $request->input('year', now()->year);
         $selectedOrgId = $isSuperAdmin ? $request->input('organisation_id') : $user?->organisation_id;
 
@@ -143,8 +147,15 @@ class ReportController extends Controller
             fwrite($file, "\xEF\xBB\xBF");
 
             fputcsv($file, [
-                'Datum', 'Kwartaal', 'Ordernummer', 'Organisatie', 'Klant',
-                'Betaalwijze', 'Subtotaal (excl. BTW)', 'BTW Bedrag', 'Totaal (incl. BTW)'
+                'Datum',
+                'Kwartaal',
+                'Ordernummer',
+                'Organisatie',
+                'Klant',
+                'Betaalwijze',
+                'Subtotaal (excl. BTW)',
+                'BTW Bedrag',
+                'Totaal (incl. BTW)'
             ], ';');
 
             foreach ($orders as $order) {
@@ -153,8 +164,8 @@ class ReportController extends Controller
                     $order->order_date->format('d-m-Y'),
                     $quarter,
                     $order->order_number,
-                    $order->organisation?->name ?? '',
-                    $order->customer?->company_name ?? 'Losse klant op locatie',
+                    $order->organisation ? $order->organisation->name : '',
+                    $order->customer ? $order->customer->company_name : 'Losse klant op locatie',
                     ucfirst($order->payment_method),
                     number_format((float) $order->subtotal, 2, ',', ''),
                     number_format((float) $order->btw_total, 2, ',', ''),

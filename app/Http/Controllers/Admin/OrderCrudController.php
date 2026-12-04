@@ -185,7 +185,7 @@ class OrderCrudController extends CrudController
     protected function syncOrderMileage(Order $order): void
     {
         if (!request()->boolean('mileage_enabled')) {
-            $order->mileageLog()?->delete();
+            $order->mileageLog()->delete();
             return;
         }
 
@@ -193,7 +193,8 @@ class OrderCrudController extends CrudController
         $toAddress = (string) request()->input('mileage_to_address');
         $isRoundTrip = request()->boolean('mileage_round_trip', true);
         $km = request()->input('mileage_distance_km');
-        $rate = (float) request()->input('mileage_rate_per_km', $order->organisation?->mileage_rate ?? 0.23);
+        $defaultRate = $order->organisation ? $order->organisation->mileage_rate : 0.23;
+        $rate = (float) request()->input('mileage_rate_per_km', $defaultRate);
 
         if (($km === null || $km === '') && $fromAddress && $toAddress) {
             $km = DistanceCalculator::calculateKm($fromAddress, $toAddress, $isRoundTrip) ?? 0;
@@ -204,7 +205,7 @@ class OrderCrudController extends CrudController
             [
                 'organisation_id' => $order->organisation_id,
                 'customer_id'     => $order->customer_id,
-                'trip_date'       => $order->order_date?->toDateString() ?? now()->toDateString(),
+                'trip_date'       => $order->order_date->toDateString(),
                 'from_address'    => $fromAddress,
                 'to_address'      => $toAddress,
                 'is_round_trip'   => $isRoundTrip,

@@ -9,7 +9,29 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $organisation_id
+ * @property int|null $customer_id
+ * @property int|null $quote_id
+ * @property int|null $user_id
+ * @property string $order_number
+ * @property Carbon $order_date
+ * @property string $payment_method
+ * @property string $payment_status
+ * @property float|string $subtotal
+ * @property float|string $btw_total
+ * @property float|string $total
+ * @property string|null $notes
+ * @property-read Organisation|null $organisation
+ * @property-read Customer|null $customer
+ * @property-read Quote|null $quote
+ * @property-read User|null $user
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, OrderItem> $items
+ * @property-read MileageLog|null $mileageLog
+ */
 class Order extends Model
 {
     use CrudTrait, BelongsToOrganisation;
@@ -68,8 +90,8 @@ class Order extends Model
     {
         $items = $this->items()->get();
 
-        $subtotal = $items->sum(fn ($item) => $item->quantity * $item->unit_price);
-        $btwTotal = $items->sum(fn ($item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
+        $subtotal = $items->sum(fn (OrderItem $item) => $item->quantity * $item->unit_price);
+        $btwTotal = $items->sum(fn (OrderItem $item) => ($item->quantity * $item->unit_price) * ($item->btw_percentage / 100));
 
         $this->updateQuietly([
             'subtotal'  => round($subtotal, 2),
@@ -107,7 +129,7 @@ class Order extends Model
             'organisation_id' => $org->id,
             'order_id'        => $this->id,
             'customer_id'     => $customer->id,
-            'trip_date'       => $this->order_date?->toDateString() ?? now()->toDateString(),
+            'trip_date'       => $this->order_date->toDateString(),
             'from_address'    => $fromAddress,
             'to_address'      => $toAddress,
             'is_round_trip'   => true,
@@ -117,31 +139,41 @@ class Order extends Model
         ]);
     }
 
-    public function organisation(): BelongsTo
-    {
-        return $this->belongsTo(Organisation::class);
-    }
-
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
+    /**
+     * @return BelongsTo<Quote, $this>
+     */
     public function quote(): BelongsTo
     {
         return $this->belongsTo(Quote::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
+    /**
+     * @return HasOne<MileageLog, $this>
+     */
     public function mileageLog(): HasOne
     {
         return $this->hasOne(MileageLog::class);

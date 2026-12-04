@@ -14,10 +14,12 @@ class OrderRequest extends FormRequest
 
     public function rules(): array
     {
+        /** @var \App\Models\User|null $user */
         $user = backpack_user();
-        $orgId = $user?->is_super_admin
-            ? ($this->input('organisation_id') ?? $user?->organisation_id)
+        $orgId = ($user && $user->is_super_admin)
+            ? ($this->input('organisation_id') ?? $user->organisation_id)
             : $user?->organisation_id;
+
 
         return [
             'organisation_id' => $user?->is_super_admin ? 'required|exists:organisations,id' : 'nullable',

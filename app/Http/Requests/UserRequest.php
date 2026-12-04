@@ -9,7 +9,10 @@ class UserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) (backpack_user()?->is_super_admin ?? false);
+        /** @var \App\Models\User|null $user */
+        $user = backpack_user();
+
+        return $user ? (bool) $user->is_super_admin : false;
     }
 
     public function rules(): array

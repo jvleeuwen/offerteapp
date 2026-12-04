@@ -9,4 +9,3 @@ parameters:
         - vendor/backpack/crud/src/helpers.php
     ignoreErrors:
         - '#Call to an undefined method Backpack\\CRUD\\app\\Library\\CrudPanel\\Crud(Column|Field)::#'
-        - '#Call to static method (warning|success|error|info)\(\) on an unknown class Alert#'

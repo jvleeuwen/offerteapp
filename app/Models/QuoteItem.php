@@ -5,6 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $quote_id
+ * @property int|null $product_id
+ * @property string $description
+ * @property float|int $quantity
+ * @property float|int $unit_price
+ * @property int $btw_percentage
+ * @property float|int $line_total
+ * @property-read Quote|null $quote
+ * @property-read Product|null $product
+ */
 class QuoteItem extends Model
 {
     protected $fillable = [
@@ -20,7 +32,6 @@ class QuoteItem extends Model
     protected static function booted(): void
     {
         static::saving(function ($item) {
-            // If a product was picked and description/price are empty, fill from product
             if ($item->product_id && (!$item->description || $item->unit_price === null)) {
                 $product = Product::find($item->product_id);
                 if ($product) {
@@ -29,7 +40,6 @@ class QuoteItem extends Model
                     $item->btw_percentage = $item->btw_percentage ?? $product->btw_percentage;
                 }
             }
-
 
             $item->line_total = round($item->quantity * $item->unit_price, 2);
         });
@@ -43,11 +53,17 @@ class QuoteItem extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<Quote, $this>
+     */
     public function quote(): BelongsTo
     {
         return $this->belongsTo(Quote::class);
     }
 
+    /**
+     * @return BelongsTo<Product, $this>
+     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
