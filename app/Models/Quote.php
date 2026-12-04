@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use App\Models\Traits\Auditable;
 
 /**
  * @property int $id
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  */
 class Quote extends Model
 {
-    use CrudTrait, BelongsToOrganisation;
+    use CrudTrait, BelongsToOrganisation, Auditable;
 
     protected $fillable = [
         'organisation_id',

@@ -5,6 +5,7 @@ namespace App\Models;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Traits\Auditable;
 
 /**
  * @property int $id
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class Organisation extends Model
 {
-    use CrudTrait;
+    use CrudTrait, Auditable;
 
     protected $fillable = [
         'name',

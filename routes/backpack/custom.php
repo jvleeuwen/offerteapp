@@ -22,4 +22,5 @@ Route::group([
     Route::post('mileage-log/calculate-distance', 'MileageLogCrudController@calculateDistance')->name('mileage.calculate');
     Route::get('reports/btw', 'ReportController@index')->name('reports.btw');
     Route::get('reports/btw/export', 'ReportController@exportCsv')->name('reports.btw.export');
+    Route::crud('audit-log', 'AuditLogCrudController');
 });
