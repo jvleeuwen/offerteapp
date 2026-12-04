@@ -1,0 +1,74 @@
+name: Laravel Financial Security & Pentest
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    # Runs automatically every Monday at 2:00 AM UTC
+    - cron: '0 2 * * 1'
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite
+          tools: composer:v2
+
+      - name: Setup Node.js for Webpack
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm ci
+
+      - name: Build Webpack Production Assets
+        run: npm run prod || npm run build
+
+      - name: Audit PHP & JS Dependencies
+        run: |
+          composer audit
+          npm audit --audit-level=high
+
+      - name: Prepare Laravel Environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --force
+        env:
+          DB_CONNECTION: sqlite
+
+      - name: Run Laravel Security Static Analysis (Enlightn)
+        run: |
+          composer require enlightn/enlightn --dev --no-interaction
+          php artisan enlightn --ci
+
+      - name: Run Financial Logic & Unit Tests
+        run: php artisan test
+
+      - name: Start Laravel Server & Run OWASP ZAP Pentest
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 &
+          sleep 5
+          docker run --network="host" -v $(pwd):/zap/wrk/:rw -t zaproxy/zap-stable zap-baseline.py -t http://127.0.0.1:8000 -r zap_report.html || true
+
+      - name: Upload OWASP ZAP Pentest Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owasp-zap-pentest-report
+          path: zap_report.html
