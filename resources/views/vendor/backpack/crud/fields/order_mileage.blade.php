@@ -1,42 +1,44 @@
 @php
-    $order = $crud->getCurrentEntry();
-    $mileage = $order?->mileageLog;
-    $userOrg = $order?->organisation ?? backpack_user()?->organisation ?? \App\Models\Organisation::first();
+$entry = $crud->getCurrentEntry();
+$order = ($entry instanceof \App\Models\Order) ? $entry : null;
+$mileage = $order?->mileageLog;
 
-    $initialCustomerAddress = '';
-    if ($order?->customer) {
-        $initialCustomerAddress = trim(implode(', ', array_filter([
-            $order->customer->address,
-            trim($order->customer->postal_code . ' ' . $order->customer->city),
-        ])));
-    }
+$userOrg = $order?->organisation ?? backpack_user()?->organisation ?? \App\Models\Organisation::first();
 
-    $hasMileage = old('mileage_enabled', $mileage ? 1 : ($userOrg?->auto_calculate_mileage ? 1 : 0));
-    $fromAddress = old('mileage_from_address', $mileage?->from_address ?? ($userOrg?->full_address ?? ''));
-    $toAddress = old('mileage_to_address', $mileage?->to_address ?: $initialCustomerAddress);
-    $isRoundTrip = old('mileage_round_trip', $mileage ? (int) $mileage->is_round_trip : 1);
-    $distanceKm = old('mileage_distance_km', $mileage?->distance_km ?? '');
-    $ratePerKm = old('mileage_rate_per_km', $mileage?->rate_per_km ?? ($userOrg?->mileage_rate ?? 0.23));
+$initialCustomerAddress = '';
+if ($order?->customer) {
+$initialCustomerAddress = trim(implode(', ', array_filter([
+$order->customer->address,
+trim($order->customer->postal_code . ' ' . $order->customer->city),
+])));
+}
 
-    $customersMap = \App\Models\Customer::all()->mapWithKeys(fn($c) => [
-        $c->id => trim(implode(', ', array_filter([$c->address, trim($c->postal_code . ' ' . $c->city)])))
-    ]);
+$hasMileage = old('mileage_enabled', $mileage ? 1 : ($userOrg?->auto_calculate_mileage ? 1 : 0));
+$fromAddress = old('mileage_from_address', $mileage?->from_address ?? ($userOrg?->full_address ?? ''));
+$toAddress = old('mileage_to_address', $mileage?->to_address ?: $initialCustomerAddress);
+$isRoundTrip = old('mileage_round_trip', $mileage ? (int) $mileage->is_round_trip : 1);
+$distanceKm = old('mileage_distance_km', $mileage?->distance_km ?? '');
+$ratePerKm = old('mileage_rate_per_km', $mileage?->rate_per_km ?? ($userOrg?->mileage_rate ?? 0.23));
 
-    $orgsMap = \App\Models\Organisation::all()->mapWithKeys(fn($o) => [
-        $o->id => [
-            'address' => $o->full_address,
-            'rate'    => (float) ($o->mileage_rate ?? 0.23),
-            'auto'    => (bool) $o->auto_calculate_mileage,
-        ]
-    ]);
+$customersMap = \App\Models\Customer::all()->mapWithKeys(fn($c) => [
+$c->id => trim(implode(', ', array_filter([$c->address, trim($c->postal_code . ' ' . $c->city)])))
+]);
 
-    $jsMileageConfig = [
-        'customers' => $customersMap,
-        'orgs'      => $orgsMap,
-        'calcUrl'   => backpack_url('mileage-log/calculate-distance'),
-        'csrf'      => csrf_token(),
-        'isEdit'    => (bool) $order,
-    ];
+$orgsMap = \App\Models\Organisation::all()->mapWithKeys(fn($o) => [
+$o->id => [
+'address' => $o->full_address,
+'rate' => (float) ($o->mileage_rate ?? 0.23),
+'auto' => (bool) $o->auto_calculate_mileage,
+]
+]);
+
+$jsMileageConfig = [
+'customers' => $customersMap,
+'orgs' => $orgsMap,
+'calcUrl' => backpack_url('mileage-log/calculate-distance'),
+'csrf' => csrf_token(),
+'isEdit' => (bool) $order,
+];
 @endphp
 
 @include('crud::fields.inc.wrapper_start')
@@ -94,120 +96,130 @@
 
 @push('after_scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const cfg = JSON.parse(document.getElementById('order-mileage-config').dataset.config);
-    const enabledCb = document.getElementById('mileage_enabled');
-    const fieldsBox = document.getElementById('order-mileage-fields');
-    const fromInput = document.getElementById('mileage_from_address');
-    const toInput = document.getElementById('mileage_to_address');
-    const roundCb = document.getElementById('mileage_round_trip');
-    const kmInput = document.getElementById('mileage_distance_km');
-    const rateInput = document.getElementById('mileage_rate_per_km');
-    const deductionEl = document.getElementById('order-mileage-deduction');
-    const statusEl = document.getElementById('order-mileage-status');
-    const recalcBtn = document.getElementById('order-recalc-km-btn');
+    document.addEventListener('DOMContentLoaded', function() {
+        const cfg = JSON.parse(document.getElementById('order-mileage-config').dataset.config);
+        const enabledCb = document.getElementById('mileage_enabled');
+        const fieldsBox = document.getElementById('order-mileage-fields');
+        const fromInput = document.getElementById('mileage_from_address');
+        const toInput = document.getElementById('mileage_to_address');
+        const roundCb = document.getElementById('mileage_round_trip');
+        const kmInput = document.getElementById('mileage_distance_km');
+        const rateInput = document.getElementById('mileage_rate_per_km');
+        const deductionEl = document.getElementById('order-mileage-deduction');
+        const statusEl = document.getElementById('order-mileage-status');
+        const recalcBtn = document.getElementById('order-recalc-km-btn');
 
-    const customerSelect = document.querySelector('select[name="customer_id"]');
-    const orgSelect = document.querySelector('select[name="organisation_id"]');
+        const customerSelect = document.querySelector('select[name="customer_id"]');
+        const orgSelect = document.querySelector('select[name="organisation_id"]');
 
         function handleCustomerChange() {
-        const customerId = customerSelect?.value;
-        const addr = customerId ? cfg.customers[customerId] : '';
-        if (addr && toInput) {
-            toInput.value = addr;
-            calculateOrderDistance();
-        }
-    }
-
-    if (customerSelect) {
-        customerSelect.addEventListener('change', handleCustomerChange);
-        if (window.jQuery) {
-            window.jQuery(customerSelect).on('change', handleCustomerChange);
-        }
-        // Als er bij openen al een klant is gekozen maar nog geen Naar-adres staat:
-        if (customerSelect.value && !toInput.value) {
-            handleCustomerChange();
-        }
-    }
-
-    // Als Van- en Naar-adres al gevuld zijn maar Afstand (km) nog leeg is, direct berekenen:
-    if (enabledCb.checked && fromInput.value.trim() && toInput.value.trim() && !kmInput.value) {
-        calculateOrderDistance();
-    }
-
-    
-    function updatePreview() {
-        const km = parseFloat(kmInput?.value) || 0;
-        const rate = parseFloat(rateInput?.value) || 0.23;
-        const total = enabledCb.checked ? (km * rate) : 0;
-        deductionEl.textContent = '€ ' + total.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    async function calculateOrderDistance() {
-        if (!enabledCb.checked) return;
-        const from = fromInput.value.trim();
-        const to = toInput.value.trim();
-        if (!from || !to) return;
-
-        statusEl.textContent = 'Afstand berekenen...';
-        try {
-            const res = await fetch(cfg.calcUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
-                body: JSON.stringify({ from_address: from, to_address: to, is_round_trip: roundCb.checked })
-            });
-            const data = await res.json();
-            if (data.distance_km !== null) {
-                kmInput.value = data.distance_km;
-                statusEl.textContent = 'Herberekend (' + (roundCb.checked ? 'heen & terug' : 'enkele reis') + ')';
-                updatePreview();
-            } else {
-                statusEl.textContent = 'Adres niet gevonden — vul km handmatig in';
-            }
-        } catch (e) {
-            statusEl.textContent = 'Kon afstand niet ophalen';
-        }
-    }
-
-    enabledCb.addEventListener('change', function () {
-        fieldsBox.style.display = this.checked ? '' : 'none';
-        if (this.checked && !kmInput.value) calculateOrderDistance();
-        updatePreview();
-    });
-
-    if (customerSelect) {
-        customerSelect.addEventListener('change', function () {
-            const addr = cfg.customers[this.value];
-            if (addr) {
+            const customerId = customerSelect?.value;
+            const addr = customerId ? cfg.customers[customerId] : '';
+            if (addr && toInput) {
                 toInput.value = addr;
                 calculateOrderDistance();
             }
-        });
-    }
+        }
 
-    if (orgSelect) {
-        orgSelect.addEventListener('change', function () {
-            const org = cfg.orgs[this.value];
-            if (org) {
-                if (!cfg.isEdit) {
-                    fromInput.value = org.address;
-                    rateInput.value = org.rate;
-                    enabledCb.checked = org.auto;
-                    fieldsBox.style.display = org.auto ? '' : 'none';
-                }
-                calculateOrderDistance();
+        if (customerSelect) {
+            customerSelect.addEventListener('change', handleCustomerChange);
+            if (window.jQuery) {
+                window.jQuery(customerSelect).on('change', handleCustomerChange);
             }
+            // Als er bij openen al een klant is gekozen maar nog geen Naar-adres staat:
+            if (customerSelect.value && !toInput.value) {
+                handleCustomerChange();
+            }
+        }
+
+        // Als Van- en Naar-adres al gevuld zijn maar Afstand (km) nog leeg is, direct berekenen:
+        if (enabledCb.checked && fromInput.value.trim() && toInput.value.trim() && !kmInput.value) {
+            calculateOrderDistance();
+        }
+
+
+        function updatePreview() {
+            const km = parseFloat(kmInput?.value) || 0;
+            const rate = parseFloat(rateInput?.value) || 0.23;
+            const total = enabledCb.checked ? (km * rate) : 0;
+            deductionEl.textContent = '€ ' + total.toLocaleString('nl-NL', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        async function calculateOrderDistance() {
+            if (!enabledCb.checked) return;
+            const from = fromInput.value.trim();
+            const to = toInput.value.trim();
+            if (!from || !to) return;
+
+            statusEl.textContent = 'Afstand berekenen...';
+            try {
+                const res = await fetch(cfg.calcUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': cfg.csrf
+                    },
+                    body: JSON.stringify({
+                        from_address: from,
+                        to_address: to,
+                        is_round_trip: roundCb.checked
+                    })
+                });
+                const data = await res.json();
+                if (data.distance_km !== null) {
+                    kmInput.value = data.distance_km;
+                    statusEl.textContent = 'Herberekend (' + (roundCb.checked ? 'heen & terug' : 'enkele reis') + ')';
+                    updatePreview();
+                } else {
+                    statusEl.textContent = 'Adres niet gevonden — vul km handmatig in';
+                }
+            } catch (e) {
+                statusEl.textContent = 'Kon afstand niet ophalen';
+            }
+        }
+
+        enabledCb.addEventListener('change', function() {
+            fieldsBox.style.display = this.checked ? '' : 'none';
+            if (this.checked && !kmInput.value) calculateOrderDistance();
+            updatePreview();
         });
-    }
 
-    fromInput.addEventListener('change', calculateOrderDistance);
-    toInput.addEventListener('change', calculateOrderDistance);
-    roundCb.addEventListener('change', calculateOrderDistance);
-    recalcBtn.addEventListener('click', calculateOrderDistance);
-    kmInput.addEventListener('input', updatePreview);
-    rateInput.addEventListener('input', updatePreview);
+        if (customerSelect) {
+            customerSelect.addEventListener('change', function() {
+                const addr = cfg.customers[this.value];
+                if (addr) {
+                    toInput.value = addr;
+                    calculateOrderDistance();
+                }
+            });
+        }
 
-    updatePreview();
-});
+        if (orgSelect) {
+            orgSelect.addEventListener('change', function() {
+                const org = cfg.orgs[this.value];
+                if (org) {
+                    if (!cfg.isEdit) {
+                        fromInput.value = org.address;
+                        rateInput.value = org.rate;
+                        enabledCb.checked = org.auto;
+                        fieldsBox.style.display = org.auto ? '' : 'none';
+                    }
+                    calculateOrderDistance();
+                }
+            });
+        }
+
+        fromInput.addEventListener('change', calculateOrderDistance);
+        toInput.addEventListener('change', calculateOrderDistance);
+        roundCb.addEventListener('change', calculateOrderDistance);
+        recalcBtn.addEventListener('click', calculateOrderDistance);
+        kmInput.addEventListener('input', updatePreview);
+        rateInput.addEventListener('input', updatePreview);
+
+        updatePreview();
+    });
 </script>
 @endpush
