@@ -40,7 +40,15 @@
 
     @if($activeOrg?->btw_exempt)
         <div class="alert alert-info mb-4">
-            <strong>Let op:</strong> {{ $activeOrg->name }} staat ingesteld als <strong>vrijgesteld van BTW (KOR)</strong>. Alle omzet valt onder het 0%-tarief.
+            <strong>Let op:</strong> {{ $activeOrg->name }} staat ingesteld als <strong>vrijgesteld van BTW (KOR)</strong>. Alle omzet valt onder het 0%-tarief (Rubriek 1e).
+        </div>
+    @elseif($activeOrg && $yearTotals['base_0'] > 0)
+        <div class="alert alert-warning mb-4 d-flex justify-content-between align-items-center">
+            <div>
+                <strong>BTW verlegd (Rubriek 1e):</strong> Voor {{ $activeOrg->name }} is in {{ $year }} voor
+                <strong>&euro; {{ number_format($yearTotals['base_0'], 2, ',', '.') }}</strong> aan omzet gefactureerd met <strong>BTW verlegd (0%)</strong>.
+            </div>
+            <span class="badge bg-warning text-dark">Rubriek 1e</span>
         </div>
     @endif
 
@@ -59,7 +67,15 @@
                         <th class="text-end">BTW 21%</th>
                         <th class="text-end">Omzet 9%<br><small class="text-muted">(Rubriek 1b)</small></th>
                         <th class="text-end">BTW 9%</th>
-                        <th class="text-end">Omzet 0% / Vrij<br><small class="text-muted">(Rubriek 1e)</small></th>
+                        <th class="text-end">
+                            @if($activeOrg?->btw_exempt)
+                                Vrijgesteld (KOR)<br><small class="text-muted">(Rubriek 1e)</small>
+                            @elseif($activeOrg)
+                                BTW verlegd (0%)<br><small class="text-muted">(Rubriek 1e)</small>
+                            @else
+                                BTW verlegd / Vrij<br><small class="text-muted">(Rubriek 1e)</small>
+                            @endif
+                        </th>
                         <th class="text-end">Totaal excl. BTW</th>
                         <th class="text-end">Af te dragen BTW</th>
                         <th class="text-end">Totaal incl. BTW</th>
@@ -74,7 +90,9 @@
                             <td class="text-end text-muted">&euro; {{ number_format($q['btw_21'], 2, ',', '.') }}</td>
                             <td class="text-end">&euro; {{ number_format($q['base_9'], 2, ',', '.') }}</td>
                             <td class="text-end text-muted">&euro; {{ number_format($q['btw_9'], 2, ',', '.') }}</td>
-                            <td class="text-end">&euro; {{ number_format($q['base_0'], 2, ',', '.') }}</td>
+                            <td class="text-end fw-semibold {{ !$activeOrg?->btw_exempt && $q['base_0'] > 0 ? 'text-warning' : '' }}">
+                                &euro; {{ number_format($q['base_0'], 2, ',', '.') }}
+                            </td>
                             <td class="text-end fw-semibold">&euro; {{ number_format($q['subtotal'], 2, ',', '.') }}</td>
                             <td class="text-end fw-semibold text-danger">&euro; {{ number_format($q['btw_total'], 2, ',', '.') }}</td>
                             <td class="text-end fw-bold">&euro; {{ number_format($q['total'], 2, ',', '.') }}</td>
@@ -89,7 +107,9 @@
                         <td class="text-end">&euro; {{ number_format($yearTotals['btw_21'], 2, ',', '.') }}</td>
                         <td class="text-end">&euro; {{ number_format($yearTotals['base_9'], 2, ',', '.') }}</td>
                         <td class="text-end">&euro; {{ number_format($yearTotals['btw_9'], 2, ',', '.') }}</td>
-                        <td class="text-end">&euro; {{ number_format($yearTotals['base_0'], 2, ',', '.') }}</td>
+                        <td class="text-end {{ !$activeOrg?->btw_exempt && $yearTotals['base_0'] > 0 ? 'text-warning' : '' }}">
+                            &euro; {{ number_format($yearTotals['base_0'], 2, ',', '.') }}
+                        </td>
                         <td class="text-end">&euro; {{ number_format($yearTotals['subtotal'], 2, ',', '.') }}</td>
                         <td class="text-end text-danger">&euro; {{ number_format($yearTotals['btw_total'], 2, ',', '.') }}</td>
                         <td class="text-end text-success">&euro; {{ number_format($yearTotals['total'], 2, ',', '.') }}</td>
