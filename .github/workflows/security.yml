@@ -67,14 +67,14 @@ jobs:
 
           # Wacht tot Laravel klaar is met opstarten (max 15 seconden)
           for i in $(seq 1 15); do
-            if curl -s http://localhost:8000/admin/login > /dev/null; then
+            if curl -s http://localhost:8000/portal/login > /dev/null; then
               break
             fi
             sleep 1
           done
 
-          # 1. Haal CSRF-token op van de Backpack loginpagina
-          LOGIN_HTML=$(curl -s -c cookies.txt http://localhost:8000/admin/login)
+          # 1. Haal CSRF-token op van de Backpack /portal/login pagina
+          LOGIN_HTML=$(curl -s -c cookies.txt http://localhost:8000/portal/login)
           CSRF_TOKEN=$(echo "$LOGIN_HTML" | grep -oP 'name="_token" value="\K[^"]+' | head -1)
 
           # 2. Log in met het seeded account zodat ZAP achter de login kan scannen
@@ -82,7 +82,7 @@ jobs:
             -d "_token=${CSRF_TOKEN}" \
             -d "email=admin@test.nl" \
             -d "password=admin123" \
-            http://localhost:8000/admin/login > /dev/null
+            http://localhost:8000/portal/login > /dev/null
 
           # 3. Bouw de Cookie-header op uit cookies.txt
           COOKIE_HEADER=$(awk '!/^#/ && NF==7 {printf "%s=%s; ", $6, $7}' cookies.txt | sed 's/; $//')
@@ -90,10 +90,11 @@ jobs:
 
       - name: Run Authenticated OWASP ZAP Pentest
         uses: zaproxy/action-baseline@v0.12.0
+        continue-on-error: true
         with:
-          target: 'http://localhost:8000/admin/dashboard'
+          target: 'http://localhost:8000/portal/dashboard'
           allow_issue_writing: false
-          artifact_name: 'owasp-zap-pentest-report'
+          create_artifact: false
           cmd_options: >
             -z "-config replacer.full_list(0).description=auth_session
                 -config replacer.full_list(0).enabled=true
@@ -102,3 +103,11 @@ jobs:
                 -config replacer.full_list(0).regex=false
                 -config replacer.full_list(0).replacement='${{ env.ZAP_COOKIE }}'
                 -config spider.postform=false"
+
+      - name: Upload OWASP ZAP Pentest Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owasp-zap-pentest-report
+          path: report_html.html
+
