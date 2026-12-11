@@ -137,7 +137,7 @@ jobs:
           echo "ZAP_COOKIE=${COOKIE_HEADER}" >> $GITHUB_ENV
 
       - name: Run Active Authenticated OWASP ZAP Pentest
-        uses: zaproxy/action-full-scan@v0.12.0
+        uses: zaproxy/action-full-scan@v0.13.0
         with:
           target: 'http://localhost:8000/portal/dashboard'
           rules_file_name: '.github/zap-rules.tsv'
